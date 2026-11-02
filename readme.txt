@@ -17,6 +17,8 @@ For years, almost every WordPress site I ran ended up with a different plugin ju
 
 So I decided to build the simplest and most honest email plugin I could for WordPress. You pick one provider, set it up once, and every email your site sends goes through it. Everything is logged, so you always know what happened. No upsell maze, no ads, nothing basic locked away.
 
+https://youtu.be/IYhA0Ph-sUw
+
 That is Meow Mailer, and all of this is free:
 
 * **One provider, set up once.** Pick the one you use and forget about it. No confusing multi provider routing.
