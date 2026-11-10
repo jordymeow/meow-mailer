@@ -5,7 +5,7 @@ Donate link: https://www.patreon.com/meowapps
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.4
+Stable tag: 0.3.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -136,6 +136,10 @@ If you would rather nobody signs in, for example when you build a site for a cli
 Meow Mailer is open source. The full source, including the React code used to build the admin interface, lives [on GitHub](https://github.com/jordymeow/meow-mailer).
 
 == Changelog ==
+
+= 0.3.5 (2026/11/10) =
+* Add: Emailit as a mail provider, sending through its API.
+* Update: Admin screens now load their styles faster.
 
 = 0.3.4 (2026/11/01) =
 * Add: Optional Backup From address so the fallback mailer can send from its own authenticated address and keep the original sender as Reply-To.

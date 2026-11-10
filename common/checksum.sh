@@ -69,6 +69,7 @@ EXCLUDE_DIRS=(
 EXCLUDE_FILES=(
   "CLAUDE.md"
   "checksum.sh"
+  "prices.json"   # Price data fetched from the store by check.sh, not code; absent in Pro-only plugins
   ".gitignore"
   ".DS_Store"
   ".*"
