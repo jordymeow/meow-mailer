@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Meow Mailer 0.3.3\n"
+"Project-Id-Version: Meow Mailer 0.3.4\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/meow-mailer\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-01T05:00:34+00:00\n"
+"POT-Creation-Date: 2026-11-10T22:15:34+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: meow-mailer\n"
@@ -54,20 +54,24 @@ msgstr ""
 msgid "Open the settings"
 msgstr ""
 
-#: classes/core.php:617
+#: classes/core.php:619
 msgid "PHP on this server was built without the Sodium extension, which does the encrypting."
 msgstr ""
 
-#: classes/core.php:620
+#: classes/core.php:622
 msgid "AUTH_KEY and SECURE_AUTH_KEY in wp-config.php are missing or still set to their placeholder, so there is nothing safe to derive an encryption key from."
 msgstr ""
 
-#: classes/core.php:763
+#: classes/core.php:765
 msgid "Encryption did not pass its self-test on this server, so nothing was changed."
 msgstr ""
 
 #: classes/mailers/brevo.php:10
 msgid "Brevo API key is required."
+msgstr ""
+
+#: classes/mailers/emailit.php:10
+msgid "Emailit API key is required."
 msgstr ""
 
 #: classes/mailers/gmail.php:51
@@ -690,6 +694,14 @@ msgstr ""
 
 #: app/index.js:2
 msgid "Developer-friendly modern API mailer."
+msgstr ""
+
+#: app/index.js:2
+msgid "Emailit"
+msgstr ""
+
+#: app/index.js:2
+msgid "Transactional email API. Needs an API key and a verified sending domain."
 msgstr ""
 
 #: app/index.js:2

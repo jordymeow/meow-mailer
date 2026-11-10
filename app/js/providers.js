@@ -121,6 +121,12 @@ export const PROVIDERS = [
     fields: [ { name: 'api_key', label: __('API Key', 'meow-mailer'), type: 'password' } ],
   },
   {
+    key: 'emailit',
+    label: __('Emailit', 'meow-mailer'),
+    description: __('Transactional email API. Needs an API key and a verified sending domain.', 'meow-mailer'),
+    fields: [ { name: 'api_key', label: __('API Key', 'meow-mailer'), type: 'password' } ],
+  },
+  {
     key: 'mailersend',
     label: __('MailerSend', 'meow-mailer'),
     description: __('Modern API mailer with a free tier.', 'meow-mailer'),
