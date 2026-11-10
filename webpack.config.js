@@ -1,4 +1,5 @@
 const path = require("path");
+const webpack = require("webpack");
 const BundleAnalyzerPlugin = require("webpack-bundle-analyzer")
   .BundleAnalyzerPlugin;
 const { CleanWebpackPlugin } = require("clean-webpack-plugin");
@@ -21,7 +22,10 @@ module.exports = function(env, options) {
     ],
   });
 
-  const plugins = [];
+  // styled-components 6.4 turned off its fast CSSOM injection when `process` is undefined,
+  // which it always is in the browser with webpack 5: every style became a text node and
+  // admin tab switches took 10-25x longer. Pin it on so no future version can regress.
+  const plugins = [ new webpack.DefinePlugin({ SC_DISABLE_SPEEDY: false }) ];
   if (isProduction) {
     plugins.push(cleanPlugin);
   }
