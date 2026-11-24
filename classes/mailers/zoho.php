@@ -26,9 +26,7 @@ class Meow_MWMAIL_Mailers_Zoho extends Meow_MWMAIL_Mailers_Base {
     }
 
     $payload = [
-      'fromAddress' => $email['from_name']
-        ? sprintf( '%s <%s>', $email['from_name'], $email['from_email'] )
-        : $email['from_email'],
+      'fromAddress' => Meow_MWMAIL_Modules_Mailer::format_address( $email['from_email'], $email['from_name'] ),
       'toAddress'   => implode( ',', $email['to'] ),
       'subject'     => (string) $email['subject'],
       'content'     => (string) $email['message'],

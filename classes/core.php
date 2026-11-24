@@ -787,6 +787,7 @@ class Meow_MWMAIL_Core {
     if ( ! $this->logs ) {
       return;
     }
+    $this->logs->fail_stale_pending();
     $days = intval( $this->get_option( 'log_retention_days', 0 ) );
     if ( $days > 0 ) {
       $this->logs->prune( $days );

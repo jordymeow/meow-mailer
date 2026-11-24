@@ -46,6 +46,6 @@ class Meow_MWMAIL_Mailers_Mailgun extends Meow_MWMAIL_Mailers_Base {
   }
 
   private function from( $email ) {
-    return $email['from_name'] ? sprintf( '%s <%s>', $email['from_name'], $email['from_email'] ) : $email['from_email'];
+    return Meow_MWMAIL_Modules_Mailer::format_address( $email['from_email'], $email['from_name'] );
   }
 }

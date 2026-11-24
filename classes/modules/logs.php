@@ -245,6 +245,30 @@ class Meow_MWMAIL_Modules_Logs {
   }
 
   /**
+   * Mark as failed the Background Send emails still pending long after their request.
+   * They are sent on shutdown, so a request killed before that (a host timeout, a
+   * memory limit, a dropped connection) leaves them pending forever, and nothing
+   * counted them. Never retried: whether the provider got the email before the
+   * process died cannot be known, and a retry could deliver it twice.
+   *
+   * Throttled, since it runs from the admin failure notice as well as the daily cron.
+   */
+  public function fail_stale_pending( $minutes = 30 ) {
+    if ( get_transient( 'mwmail_pending_sweep' ) || ! $this->check_db() ) {
+      return 0;
+    }
+    set_transient( 'mwmail_pending_sweep', 1, 10 * MINUTE_IN_SECONDS );
+    $cutoff = gmdate( 'Y-m-d H:i:s', current_time( 'timestamp' ) - ( $minutes * MINUTE_IN_SECONDS ) );
+    $error  = __( 'The request ended before this email was sent (the server stopped it). It may or may not have gone out: check with your provider before resending.', 'meow-mailer' );
+    // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+    return (int) $this->wpdb->query( $this->wpdb->prepare(
+      "UPDATE {$this->table_name} SET status = 'failed', error = %s WHERE status = 'pending' AND created < %s",
+      $error,
+      $cutoff
+    ) );
+  }
+
+  /**
    * @param int $after_id  only count failures newer than this log id (0 = all of them).
    */
   public function count_recent_failed( $hours = 24, $after_id = 0 ) {

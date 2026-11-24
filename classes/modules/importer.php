@@ -228,6 +228,10 @@ class Meow_MWMAIL_Modules_Importer {
       'gmail'      => 'gmail',
       'outlook'    => 'outlook',
       'zoho'       => 'zoho',
+      'smtp2go'    => 'smtp2go',
+      'mailjet'    => 'mailjet',
+      'resend'     => 'resend',
+      'mailersend' => 'mailersend',
     ];
     $mailer   = (string) $data['mail']['mailer'];
     $provider = $mailers[ $mailer ] ?? null;
@@ -260,7 +264,16 @@ class Meow_MWMAIL_Modules_Importer {
         break;
       case 'brevo':
       case 'sendgrid':
+      case 'smtp2go':
+      case 'resend':
+      case 'mailersend':
         $creds = [ 'api_key' => (string) ( $src['api_key'] ?? '' ) ];
+        break;
+      case 'mailjet':
+        $creds = [
+          'api_key'    => (string) ( $src['api_key'] ?? '' ),
+          'secret_key' => (string) ( $src['secret_key'] ?? '' ),
+        ];
         break;
       case 'postmark':
         $creds = [ 'server_token' => (string) ( $src['server_api_token'] ?? '' ) ];
@@ -316,6 +329,7 @@ class Meow_MWMAIL_Modules_Importer {
       case 'smtp':     return [ 'host' ];
       case 'mailgun':  return [ 'api_key', 'domain' ];
       case 'ses':      return [ 'access_key', 'secret_key' ];
+      case 'mailjet':  return [ 'api_key', 'secret_key' ];
       case 'postmark': return [ 'server_token' ];
       case 'gmail':
       case 'outlook':

@@ -737,15 +737,11 @@ class Meow_MWMAIL_Modules_Mailer {
     // Apply the plugin's From / Reply-To overrides.
     $options = $this->core->get_all_options();
     $force   = ! empty( $options['force_from'] );
-    if ( $force || $from_email === '' ) {
-      if ( ! empty( $options['from_email'] ) ) {
-        $from_email = $options['from_email'];
-      }
+    if ( $from_email === '' && ! empty( $options['from_email'] ) ) {
+      $from_email = $options['from_email'];
     }
-    if ( $force || $from_name === '' ) {
-      if ( ! empty( $options['from_name'] ) ) {
-        $from_name = self::fill_placeholders( $options['from_name'] );
-      }
+    if ( $from_name === '' && ! empty( $options['from_name'] ) ) {
+      $from_name = self::fill_placeholders( $options['from_name'] );
     }
     // Fall back to WordPress defaults if still empty.
     if ( $from_email === '' ) {
@@ -763,6 +759,16 @@ class Meow_MWMAIL_Modules_Mailer {
     // Allow core's wp_mail_from / wp_mail_from_name filters to keep working.
     $from_email = apply_filters( 'wp_mail_from', $from_email ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core WordPress hook
     $from_name  = apply_filters( 'wp_mail_from_name', $from_name ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core WordPress hook
+
+    // Force From has the last word, over those filters too: WooCommerce and others
+    // set their own address through wp_mail_from, which the provider may not have
+    // verified, and forcing exists precisely to stop that.
+    if ( $force && ! empty( $options['from_email'] ) ) {
+      $from_email = $options['from_email'];
+    }
+    if ( $force && ! empty( $options['from_name'] ) ) {
+      $from_name = self::fill_placeholders( $options['from_name'] );
+    }
 
     return [
       'to'           => array_values( $to ),

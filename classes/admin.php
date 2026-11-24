@@ -39,6 +39,7 @@ class Meow_MWMAIL_Admin extends MeowKit_MWMAIL_Admin {
     if ( sanitize_text_field( wp_unslash( $_GET['page'] ?? '' ) ) === 'mwmail_settings' ) {
       return;
     }
+    $this->core->logs->fail_stale_pending();
     $count = $this->core->logs->count_recent_failed( 24, (int) get_option( Meow_MWMAIL_Core::NOTICE_SEEN_OPTION, 0 ) );
     if ( $count < 1 ) {
       return;
