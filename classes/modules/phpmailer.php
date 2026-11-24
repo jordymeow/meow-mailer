@@ -194,19 +194,37 @@ class Meow_MWMAIL_Modules_Phpmailer {
     return $email;
   }
 
-  /** Recipients the hook added, in the "Name <email>" shape every provider reads. */
+  /**
+   * Recipients the hook added, in the "Name <email>" shape every provider reads. A
+   * known address is never removed or added twice, but a new name for it is taken:
+   * some plugins (WP E-Signature) clear the Reply-To and add it back with the name
+   * core's parser broke on a comma.
+   */
   private function import_addresses( $email, $key, $before, $after ) {
     $known = [];
     foreach ( (array) $before as $pair ) {
-      $known[ strtolower( (string) ( $pair[0] ?? '' ) ) ] = true;
+      $known[ strtolower( (string) ( $pair[0] ?? '' ) ) ] = (string) ( $pair[1] ?? '' );
     }
     foreach ( (array) $after as $pair ) {
       $address = (string) ( $pair[0] ?? '' );
-      if ( $address === '' || isset( $known[ strtolower( $address ) ] ) ) {
+      $name    = (string) ( $pair[1] ?? '' );
+      $lower   = strtolower( $address );
+      if ( $address === '' ) {
         continue;
       }
-      $name = (string) ( $pair[1] ?? '' );
-      $email[ $key ][] = $name !== '' ? $name . ' <' . $address . '>' : $address;
+      $formatted = Meow_MWMAIL_Modules_Mailer::format_address( $address, $name );
+      if ( ! isset( $known[ $lower ] ) ) {
+        $email[ $key ][] = $formatted;
+        continue;
+      }
+      if ( $name === '' || $name === $known[ $lower ] ) {
+        continue;
+      }
+      foreach ( (array) ( $email[ $key ] ?? [] ) as $i => $existing ) {
+        if ( strtolower( Meow_MWMAIL_Modules_Mailer::parse_address( $existing )[0] ) === $lower ) {
+          $email[ $key ][ $i ] = $formatted;
+        }
+      }
     }
     return $email;
   }

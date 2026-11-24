@@ -214,12 +214,7 @@ abstract class Meow_MWMAIL_Mailers_Base {
   }
 
   protected static function split_address( $address ) {
-    $name = '';
-    if ( preg_match( '/(.*)<(.+)>/', $address, $m ) && count( $m ) === 3 ) {
-      $name    = trim( $m[1], ' "' );
-      $address = trim( $m[2] );
-    }
-    return [ trim( $address ), $name ];
+    return Meow_MWMAIL_Modules_Mailer::parse_address( $address );
   }
 
   /**
