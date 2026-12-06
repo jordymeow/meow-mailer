@@ -9,7 +9,7 @@ Stable tag: 0.3.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Reliable WordPress email through the provider of your choice, with a real email log, one click resend, failure alerts and offline mode. All free.
+Reliable WordPress email through your provider, with a real email log, failure alerts and a one click import from WP Mail SMTP. All free.
 
 == Description ==
 
@@ -22,7 +22,7 @@ https://youtu.be/IYhA0Ph-sUw
 That is Meow Mailer, and all of this is free:
 
 * **One provider, set up once.** Pick the one you use and forget about it. No confusing multi provider routing.
-* **Import from your current SMTP plugin.** Already set up with WP Mail SMTP or Easy WP SMTP? Meow Mailer notices and copies the provider, credentials and sender over in one click, so switching never means digging out your API keys again.
+* **Import from your current SMTP plugin.** Already set up with WP Mail SMTP, Easy WP SMTP or the official Mailgun plugin? Meow Mailer notices and copies the provider, credentials and sender over in one click, so switching never means digging out your API keys again.
 * **A fallback for when it breaks, free.** Name a second provider (or plain WordPress, which needs no setup) and it steps in only when the first one refuses an email. Your mail still goes out, the log tells you exactly who failed and why, and an alert lets you know your main provider needs a look.
 * **A real email log, free.** Every email in a clean table with recipient, subject, provider and status (sent, failed, offline, pending). Click any row to read the full message, see the error, and resend it. Many plugins charge for this. Here it is free.
 * **Stays out of the way.** Until you pick a provider, Meow Mailer doesn't change how your email is sent, so activating it never breaks what already works. It still logs everything WordPress sends on its own, so you get the log from the moment you activate it.
@@ -73,6 +73,10 @@ You choose a single provider. Generic SMTP talks only to the server you configur
 = Can I use more than one provider at a time? =
 
 Not for routing, no, and that's on purpose. One active provider keeps configuration simple and predictable, and you can switch any time in Settings. What you can do is name a second one as a fallback: it never touches your email until the main provider refuses one, so nothing is lost to a bad afternoon.
+
+= Can I switch from WP Mail SMTP, Easy WP SMTP or FluentSMTP? =
+
+Yes. When WP Mail SMTP, Easy WP SMTP or the official Mailgun plugin is set up on your site, Meow Mailer notices it and offers to copy the provider, credentials and sender over in one click. That works for SMTP, Mailgun, SendGrid, Brevo, Postmark, Amazon SES, SMTP2GO, Mailjet, Resend and MailerSend. For Gmail, Microsoft 365 and Zoho, the app credentials come along, but you connect the account again, since the connection itself belongs to the other plugin. FluentSMTP is not imported yet: pick the same provider in Meow Mailer and paste your API key, it takes a minute. Your old email log stays in the old plugin.
 
 = What should I pick as a fallback? =
 
