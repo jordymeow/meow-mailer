@@ -28,3 +28,4 @@ blueprint.json export-ignore
 .php-cs-fixer.php export-ignore
 composer.json export-ignore
 composer.lock export-ignore
+.claude export-ignore
