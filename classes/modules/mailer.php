@@ -119,9 +119,11 @@ class Meow_MWMAIL_Modules_Mailer {
     // the actual network send on shutdown (after the response is flushed). Offline
     // just logs (no network), so there's nothing to defer. We never defer messages
     // with attachments: the caller may delete temp files once wp_mail() returns,
-    // and they'd be gone by shutdown.
+    // and they'd be gone by shutdown. Nor in WP-CLI or cron: no visitor is waiting
+    // there, and a long run could outlive the stale Pending sweep.
     if ( $this->core->get_option( 'send_in_background', false )
       && $active_provider !== 'offline'
+      && ! wp_doing_cron() && ! ( defined( 'WP_CLI' ) && WP_CLI )
       && empty( $email['attachments'] ) && empty( $email['embeds'] )
       && ! $this->has_extra_paths( $email ) ) {
       $this->enqueue( $email );
@@ -191,7 +193,12 @@ class Meow_MWMAIL_Modules_Mailer {
           'email_from' => $this->format_from( $attempt['email'] ?? $item['email'] ),
         ] );
       }
-      $this->fire_mail_action( $result, $item['email'] );
+      // A listener that throws must not cost the emails still waiting behind this one.
+      try {
+        $this->fire_mail_action( $result, $item['email'] );
+      } catch ( Throwable $e ) {
+        $this->core->log( 'A wp_mail listener failed during Background Send: ' . $e->getMessage() );
+      }
     }
     $this->queue = [];
   }
@@ -580,7 +587,7 @@ class Meow_MWMAIL_Modules_Mailer {
    *
    * @return array  Each address normalized by format_address().
    */
-  public static function split_addresses( $list ) {
+  public static function split_addresses( $list, $quotes = true ) {
     $list   = (string) $list;
     $parts  = [];
     $buffer = '';
@@ -592,7 +599,7 @@ class Meow_MWMAIL_Modules_Mailer {
         $buffer .= $char . $list[ ++$i ];
         continue;
       }
-      if ( $char === '"' ) {
+      if ( $char === '"' && $quotes ) {
         $quoted = ! $quoted;
       } elseif ( ! $quoted && $char === '<' ) {
         $angle = true;
@@ -606,10 +613,18 @@ class Meow_MWMAIL_Modules_Mailer {
       $buffer .= $char;
     }
     $parts[] = $buffer;
+    // A stray quote (Pat 5" Tall) never closes, and would swallow every address after
+    // it: read the line again with quotes as plain characters.
+    if ( $quoted ) {
+      return self::split_addresses( $list, false );
+    }
 
     $out     = [];
     $pending = null;
     foreach ( $parts as $part ) {
+      if ( trim( $part ) === '' ) {
+        continue;
+      }
       // Only a "Name <email>" can carry the fragment; before a bare email it was junk.
       if ( $pending !== null && preg_match( '/<[^<>]+>\s*$/', $part ) ) {
         $part = $pending . ',' . $part;
@@ -675,10 +690,8 @@ class Meow_MWMAIL_Modules_Mailer {
     $attachments = $this->normalize_files( $atts['attachments'] ?? [] );
     $embeds      = $this->normalize_files( $atts['embeds'] ?? [] ); // inline images, since WP 6.9
 
-    if ( ! is_array( $to ) ) {
-      $to = self::split_addresses( $to );
-    }
-    $to = array_filter( array_map( 'trim', $to ) );
+    // Array items too: core leaves them as they are, which is how a comma name in one reached the providers unquoted.
+    $to = array_merge( [], ...array_values( array_map( [ self::class, 'split_addresses' ], (array) $to ) ) );
 
     $from_email = $from_name = $return_path = '';
     $content_type = 'text/plain';
@@ -881,14 +894,7 @@ class Meow_MWMAIL_Modules_Mailer {
   }
 
   private function parse_from( $content ) {
-    $name  = '';
-    $email = $content;
-    if ( preg_match( '/(.*)<(.+)>/', $content, $matches ) ) {
-      if ( count( $matches ) === 3 ) {
-        $name  = trim( $matches[1], ' "' );
-        $email = trim( $matches[2] );
-      }
-    }
+    list( $email, $name ) = self::parse_address( $content );
     return [ 'name' => $name, 'email' => $email ];
   }
 

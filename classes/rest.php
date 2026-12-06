@@ -158,6 +158,8 @@ class Meow_MWMAIL_Rest {
 
   public function logs_list( $request ) {
     try {
+      // Our own screen skips the admin notice, which is where the sweep usually runs.
+      $this->core->logs->fail_stale_pending();
       $params  = $request->get_json_params();
       $page    = max( 1, intval( $params['page'] ?? 1 ) );
       $limit   = intval( $params['limit'] ?? 20 );
