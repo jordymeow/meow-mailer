@@ -5,7 +5,7 @@ Donate link: https://www.patreon.com/meowapps
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.7
+Stable tag: 0.3.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -140,6 +140,11 @@ If you would rather nobody signs in, for example when you build a site for a cli
 Meow Mailer is open source. The full source, including the React code used to build the admin interface, lives [on GitHub](https://github.com/jordymeow/meow-mailer).
 
 == Changelog ==
+
+= 0.3.8 (2026/12/06) =
+* Add: Routing by From address, so some emails can go through a second provider.
+* Add: Log Newsletters switch to keep bulk campaigns out of the log.
+* Add: Sending Speed setting, with a retry when the provider reports it is too busy.
 
 = 0.3.7 (2026/12/06) =
 * Add: Mailers: Custom headers like List-Unsubscribe are now sent to the API providers.
