@@ -391,6 +391,16 @@ const SettingsScreen = ({ onChanged = () => {} }) => {
             <SwitchSetting title={__('Background Send', 'meow-mailer')} name="send_in_background" checked={options.send_in_background}
               onChange={(v) => updateOption(v, 'send_in_background')}
               description={__('Deliver the email after the page has finished loading instead of during it. Whoever triggered it, such as a customer checking out or a user resetting a password, no longer waits for the mail server to answer. Recommended.', 'meow-mailer')} />
+            <NekoSettings title={__('Sending Speed', 'meow-mailer')}>
+              <NekoSelect scrolldown name="max_per_second" value={String(options.max_per_second || 0)} onChange={(v) => updateOption(parseInt(v, 10), 'max_per_second')}
+                description={__('The most emails sent per second. Only useful when a newsletter plugin sends in bulk faster than your provider allows: Meow Mailer then waits a little between two emails. When the provider still says it is too busy, the email is tried once more a second later.', 'meow-mailer')}>
+                <NekoOption value="0" label={__('Unlimited', 'meow-mailer')} />
+                <NekoOption value="10" label={__('10 per second', 'meow-mailer')} />
+                <NekoOption value="5" label={__('5 per second', 'meow-mailer')} />
+                <NekoOption value="2" label={__('2 per second', 'meow-mailer')} />
+                <NekoOption value="1" label={__('1 per second', 'meow-mailer')} />
+              </NekoSelect>
+            </NekoSettings>
             <SwitchSetting title={__('Enable Logging', 'meow-mailer')} name="logs_enabled" checked={options.logs_enabled}
               onChange={(v) => updateOption(v, 'logs_enabled')}
               description={__('Keep a record of every email in the Logs, with whether it was delivered or failed. This is how you find out an email never arrived.', 'meow-mailer')} />

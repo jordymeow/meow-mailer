@@ -9,6 +9,9 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
  */
 class Meow_MWMAIL_Modules_Mailer {
 
+  /** When this request last called a provider, for the Sending Speed setting. */
+  private $last_send_at = 0.0;
+
   private $core = null;
   private $queue = [];           // emails deferred for background sending
   private $shutdown_hooked = false;
@@ -416,6 +419,37 @@ class Meow_MWMAIL_Modules_Mailer {
     return $file;
   }
 
+  /**
+   * One send, paced by the Sending Speed setting, and tried once more when the
+   * provider answers that it is going too fast (HTTP 429).
+   */
+  private function attempt( $mailer, $email ) {
+    $this->pace();
+    $result = $mailer->send( $email );
+    if ( is_wp_error( $result ) && $result->get_error_code() === 'mwmail_http_429' ) {
+      sleep( 1 );
+      $this->pace();
+      $result = $mailer->send( $email );
+    }
+    return $result;
+  }
+
+  /**
+   * Wait just long enough to stay under the Sending Speed setting. Counted within
+   * this request, which is where bulk sending happens (a newsletter batch runs in
+   * one long request); two requests sending at the same moment are not coordinated.
+   */
+  private function pace() {
+    $rate = (int) $this->core->get_option( 'max_per_second', 0 );
+    if ( $rate > 0 && $this->last_send_at > 0 ) {
+      $wait = ( 1 / $rate ) - ( microtime( true ) - $this->last_send_at );
+      if ( $wait > 0 ) {
+        usleep( (int) ( $wait * 1000000 ) );
+      }
+    }
+    $this->last_send_at = microtime( true );
+  }
+
   private function send_with_provider( $provider_key, $email ) {
     $class = 'Meow_MWMAIL_Mailers_' . ucfirst( $provider_key );
     if ( ! class_exists( $class ) ) {
@@ -437,14 +471,14 @@ class Meow_MWMAIL_Modules_Mailer {
     try {
       $credentials = $this->core->get_provider_options( $provider_key );
       $mailer      = new $class( $this->core, $credentials );
-      $result      = $mailer->send( $email );
+      $result      = $this->attempt( $mailer, $email );
       // Custom headers used to be dropped, so they could never cost an email. If a
       // provider now refuses one that carried some (an odd header from another
       // plugin, a plan that does not allow them), it goes once more without them:
       // at worst, the email leaves exactly as it did before.
       if ( is_wp_error( $result ) && ! empty( $email['custom_headers'] )
         && in_array( $result->get_error_code(), [ 'mwmail_http_400', 'mwmail_http_422' ], true ) ) {
-        $retry = $mailer->send( array_merge( $email, [ 'custom_headers' => [] ] ) );
+        $retry = $this->attempt( $mailer, array_merge( $email, [ 'custom_headers' => [] ] ) );
         if ( is_wp_error( $retry ) ) {
           return $result;
         }

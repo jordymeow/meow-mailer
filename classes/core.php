@@ -100,7 +100,7 @@ class Meow_MWMAIL_Core {
   const NETWORK_GROUPS = [
     'provider' => [ 'provider', 'fallback_provider', 'fallback_from_email', 'fallback_from_name', 'providers', 'encrypt_secrets' ],
     'sender'   => [ 'from_email', 'from_name', 'force_from', 'reply_to', 'return_path' ],
-    'delivery' => [ 'logs_enabled', 'log_body', 'store_attachments', 'log_retention_days', 'send_in_background' ],
+    'delivery' => [ 'logs_enabled', 'log_body', 'store_attachments', 'log_retention_days', 'send_in_background', 'max_per_second' ],
   ];
 
   /** The groups that are shareable on top of 'provider'. */
@@ -239,6 +239,7 @@ class Meow_MWMAIL_Core {
       'store_attachments'  => false,
       'log_retention_days' => 0, // 0 = keep forever
       'send_in_background' => false,
+      'max_per_second'     => 0, // 0 = as fast as WordPress sends
       'alerts_enabled'     => false,
       'alerts_email'       => '', // empty = the site admin address
       'alerts_webhook'     => '', // empty = no webhook, the alerts and summary go by email only
