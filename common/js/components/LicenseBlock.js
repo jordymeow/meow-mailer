@@ -52,7 +52,7 @@ const getIssueMessage = (issue) => {
   case 'inactive':
     return <span>This license is fine, but it is not activated for this site yet. Click on <i>Retry to validate</i> to activate it here. If the site was renamed or moved, unregister the old address in your account at <AccountLink /> first.</span>;
   case 'no_response':
-    return <span>Your server could not reach our license server (check.meowapps.com). This is usually a firewall or a security plugin on your side. Ask your host to allow outgoing HTTPS to check.meowapps.com and meowapps.com, then click on <i>Retry to validate</i>.</span>;
+    return <span>The request to our license server (check.meowapps.com) was refused before it got an answer. Most of the time it's a firewall or a security plugin on your side, but it can also be a temporary filter on ours. Click on <i>Retry to validate</i> in a few minutes, and if it keeps failing, please <ContactLink /> with the details below.</span>;
   case 'invalid_response':
     return <span>Our license server answered, but the answer could not be read. A security plugin or a proxy on your side is probably altering it. Try again in a few minutes, and if it keeps happening, please <ContactLink /> with the details below.</span>;
   default:
@@ -76,14 +76,10 @@ const getDebugHint = (debug) => {
   if (reasons.includes('CLOUDFLARE_SECURITY_TRIGGER')) {
     return <>A Cloudflare security check stopped the request coming from your server{cfRay ? <> (Ray ID {cfRay})</> : null}. Copy the details below and send them to us, we can see what triggered it.</>;
   }
-  if (reasons.includes('GOOGLE_SECURITY_TRIGGER')) {
-    return 'Your server was blocked when reaching google.com too, so the filtering is on your side and not specific to us.';
-  }
-  if (!isHttpOk(debug.google_response_code) && !isHttpOk(debug.meowapps_response_code)) {
-    return 'Your server could not reach google.com or meowapps.com either, so its outgoing connections are blocked in general. Your host can confirm that in a minute.';
-  }
-  if (isHttpOk(debug.google_response_code) && !isHttpOk(debug.meowapps_response_code)) {
-    return 'Your server reaches google.com but not meowapps.com, so something on your side is filtering our domains in particular.';
+  // Google answers 403 to most datacenter IPs anyway, so its probe can't prove a local block:
+  // a Kinsta bot setting on our side once looked exactly like that (2026-11-11).
+  if (!isHttpOk(debug.meowapps_response_code)) {
+    return 'Your server could not reach meowapps.com either. If other sites load fine from your server, a firewall may be filtering our domains (your host can confirm that in a minute); otherwise, retry a bit later.';
   }
   return null;
 };

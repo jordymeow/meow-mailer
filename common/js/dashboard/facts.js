@@ -43,7 +43,8 @@ const siteChecks = ( site ) => {
   if ( !site || !site.php ) {
     return checks;
   }
-  const add = ( group, key, label, value, tone, note = '' ) => checks.push( { group, key, label, value, tone, note } );
+  // "word" replaces the check's usual PROBLEM_WORDS entry when one key has two different problems.
+  const add = ( group, key, label, value, tone, note = '', word = '' ) => checks.push( { group, key, label, value, tone, note, word } );
 
   const php = phpMinor( site.php );
   if ( php ) {
@@ -86,8 +87,16 @@ const siteChecks = ( site ) => {
   if ( site.https ) add( 'wordpress', 'https', 'HTTPS', 'on', 'good', 'Visitors are on a secure connection.' );
   else add( 'wordpress', 'https', 'HTTPS', 'off', 'warning', 'Browsers flag the site as not secure.' );
   const late = Number( site.cron_overdue ) || 0;
+  const lateBy = `late by ${late >= 1440 ? `${Math.round( late / 1440 )} d` : `${Math.round( late / 60 )} h`}`;
+  // The oldest task alone says little: one task left behind by a removed plugin stays late
+  // forever while cron runs fine (wp.org thread, 2026-11-18). Cron has stopped when most tasks are late.
+  const tasks = site.cron_late || null;
+  const stuck = tasks && tasks.late > 0 && tasks.late * 2 < tasks.total;
   if ( late < 60 ) add( 'wordpress', 'cron', 'Scheduled tasks', 'on time', 'good', site.cron_disabled ? 'Run by a server cron.' : 'Backups, emails and cleanups run as planned.' );
-  else add( 'wordpress', 'cron', 'Scheduled tasks', `late by ${late >= 1440 ? `${Math.round( late / 1440 )} d` : `${Math.round( late / 60 )} h`}`,
+  else if ( stuck ) add( 'wordpress', 'cron', 'Scheduled tasks', lateBy, 'warning',
+    `The other tasks run on time, but ${tasks.late === 1 ? 'one is' : `${tasks.late} are`} stuck${tasks.hook ? ` (the oldest is "${tasks.hook}")` : ''}. It often belongs to a removed plugin: delete it with a cron plugin such as WP Crontrol.`,
+    tasks.late === 1 ? 'one task stuck' : `${tasks.late} tasks stuck` );
+  else add( 'wordpress', 'cron', 'Scheduled tasks', lateBy,
     'warning', 'Scheduled posts, emails and cleanups may not run. Ask your host about WP-Cron.' );
   if ( site.debug_display ) add( 'wordpress', 'debug', 'Debug mode', 'on', 'warning', 'PHP errors are shown to visitors. Fine while developing, not on a live site.' );
   else add( 'wordpress', 'debug', 'Debug mode', site.debug ? 'logging only' : 'off', 'good', site.debug ? 'Errors go to the log, not to visitors.' : '' );

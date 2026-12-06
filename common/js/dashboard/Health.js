@@ -137,7 +137,7 @@ const FactList = ( { title, checks } ) => (
           <NekoIcon raw icon={FACT_ICONS[check.key] || 'info-outline'} width={18} height={18} className={`tone-icon ${check.tone}`} />
           <span className="row-text">
             <span className="row-label">{check.label}</span>
-            {problem && PROBLEM_WORDS[check.key] && <span className={`row-problem ${check.tone}`}> {PROBLEM_WORDS[check.key]}</span>}
+            {problem && ( check.word || PROBLEM_WORDS[check.key] ) && <span className={`row-problem ${check.tone}`}> {check.word || PROBLEM_WORDS[check.key]}</span>}
           </span>
           <span className="row-value">{check.value}</span>
         </div>

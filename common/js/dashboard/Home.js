@@ -41,7 +41,7 @@ const buildTodos = ( rows, site, problems ) => {
   }
   for ( const check of siteChecks( site ) ) {
     if ( check.tone === 'warning' || check.tone === 'bad' ) {
-      items.push( { tone: check.tone, text: `${check.label}: ${PROBLEM_WORDS[check.key] || check.value}`, title: check.note, action: { label: 'Details', url: HEALTH_TAB } } );
+      items.push( { tone: check.tone, text: `${check.label}: ${check.word || PROBLEM_WORDS[check.key] || check.value}`, title: check.note, action: { label: 'Details', url: HEALTH_TAB } } );
     }
   }
   return items.sort( ( a, b ) => TONE_RANK[a.tone] - TONE_RANK[b.tone] );

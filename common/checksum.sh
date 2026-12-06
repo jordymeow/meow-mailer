@@ -108,11 +108,20 @@ fi
 # Calculate checksum of all file contents
 # Normalize PREFIX variations before checksumming to handle customized common folders
 # Using shasum (SHA-256) for reliability across systems
+# In a plugin, the [DOMAIN] placeholder was replaced with the plugin's text domain (its slug,
+# pluginName in nekofy.conf): map it back, or no plugin would ever match the source.
+DOMAIN_RULE='s/^$//'
+if [[ -f "$SCRIPT_DIR/../nekofy.conf" ]]; then
+  SLUG=$(sed -n 's/.*"pluginName"[[:space:]]*:[[:space:]]*"\([a-z0-9-]*\)".*/\1/p' "$SCRIPT_DIR/../nekofy.conf" | head -1)
+  [[ -n "$SLUG" ]] && DOMAIN_RULE="s/, '$SLUG' \\)/, '[DOMAIN]' )/g"
+fi
+
 CHECKSUM=$(cat "${FILES[@]}" | \
   sed -E \
     -e 's/MeowKit_[A-Z][A-Z0-9_]*_/MeowKit_[PREFIX]_/g' \
     -e 's/MeowKitPro_[A-Z][A-Z0-9_]*_/MeowKitPro_[PREFIX]_/g' \
     -e 's/window\.[A-Z][A-Z0-9_]*/window.[PREFIX]/g' \
+    -e "$DOMAIN_RULE" \
   | shasum -a 256 | cut -d' ' -f1)
 
 # Determine if we should auto-compare
