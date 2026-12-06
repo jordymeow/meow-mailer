@@ -5,7 +5,7 @@ Donate link: https://www.patreon.com/meowapps
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.5
+Stable tag: 0.3.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -136,6 +136,12 @@ If you would rather nobody signs in, for example when you build a site for a cli
 Meow Mailer is open source. The full source, including the React code used to build the admin interface, lives [on GitHub](https://github.com/jordymeow/meow-mailer).
 
 == Changelog ==
+
+= 0.3.6 (2026/12/06) =
+* Add: Importer: four more email providers supported.
+* Fix: Mailer: Force From is no longer overridden by wp_mail_from filters, and display names containing a comma no longer break To, Reply-To, Cc and Bcc.
+* Fix: Logs: emails no longer stay stuck as Pending.
+* Fix: SMTP2GO: silent refusals are now reported as errors.
 
 = 0.3.5 (2026/11/10) =
 * Add: Emailit as a mail provider, sending through its API.
