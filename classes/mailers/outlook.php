@@ -43,6 +43,13 @@ class Meow_MWMAIL_Mailers_Outlook extends Meow_MWMAIL_Mailers_Base {
     if ( $email['reply_to'] ) {
       $message['replyTo'] = $this->graph_recipients( $email['reply_to'] );
     }
+    // Graph refuses any custom header not starting with X-, List-Unsubscribe included,
+    // so those are the only ones it gets.
+    foreach ( $this->extra_headers( $email ) as $name => $value ) {
+      if ( stripos( $name, 'x-' ) === 0 ) {
+        $message['internetMessageHeaders'][] = [ 'name' => $name, 'value' => $value ];
+      }
+    }
     $files = $this->attachments_base64( $email );
     if ( $files ) {
       $message['attachments'] = array_map( function ( $f ) {

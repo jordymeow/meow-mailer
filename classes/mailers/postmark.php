@@ -41,6 +41,13 @@ class Meow_MWMAIL_Mailers_Postmark extends Meow_MWMAIL_Mailers_Base {
       }, $files );
     }
 
+    $headers = $this->extra_headers( $email );
+    if ( $headers ) {
+      $payload['Headers'] = array_map( function ( $name, $value ) {
+        return [ 'Name' => $name, 'Value' => $value ];
+      }, array_keys( $headers ), $headers );
+    }
+
     $result = $this->http_post( 'https://api.postmarkapp.com/email', [
       'timeout' => 30,
       'headers' => [

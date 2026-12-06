@@ -40,6 +40,11 @@ class Meow_MWMAIL_Mailers_Mailjet extends Meow_MWMAIL_Mailers_Base {
       }, $files );
     }
 
+    $headers = $this->extra_headers( $email );
+    if ( $headers ) {
+      $message['Headers'] = (object) $headers;
+    }
+
     $result = $this->http_post( 'https://api.mailjet.com/v3.1/send', [
       'timeout' => 30,
       'headers' => [

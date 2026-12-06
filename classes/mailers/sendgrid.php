@@ -45,6 +45,11 @@ class Meow_MWMAIL_Mailers_Sendgrid extends Meow_MWMAIL_Mailers_Base {
       }, $files );
     }
 
+    $headers = $this->extra_headers( $email );
+    if ( $headers ) {
+      $payload['headers'] = (object) $headers;
+    }
+
     $result = $this->http_post( 'https://api.sendgrid.com/v3/mail/send', [
       'timeout' => 30,
       'headers' => [

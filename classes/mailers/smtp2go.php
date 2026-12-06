@@ -36,6 +36,10 @@ class Meow_MWMAIL_Mailers_Smtp2go extends Meow_MWMAIL_Mailers_Base {
       }, $files );
     }
 
+    foreach ( $this->extra_headers( $email ) as $name => $value ) {
+      $payload['custom_headers'][] = [ 'header' => $name, 'value' => $value ];
+    }
+
     $result = $this->http_post( 'https://api.smtp2go.com/v3/email/send', [
       'timeout' => 30,
       'headers' => [

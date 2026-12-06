@@ -31,6 +31,10 @@ class Meow_MWMAIL_Mailers_Mailgun extends Meow_MWMAIL_Mailers_Base {
     $fields[] = [ 'subject', $email['subject'] ];
     $fields[] = [ $this->is_html( $email ) ? 'html' : 'text', $email['message'] ];
 
+    foreach ( $this->extra_headers( $email ) as $name => $value ) {
+      $fields[] = [ 'h:' . $name, $value ];
+    }
+
     $multipart = $this->build_multipart( $fields, $email );
 
     $result = $this->http_post( $url, [

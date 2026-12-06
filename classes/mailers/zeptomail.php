@@ -65,6 +65,11 @@ class Meow_MWMAIL_Mailers_Zeptomail extends Meow_MWMAIL_Mailers_Base {
       }
     }
 
+    $headers = $this->extra_headers( $email );
+    if ( $headers ) {
+      $payload['mime_headers'] = (object) $headers;
+    }
+
     $result = $this->http_post( 'https://' . $host . '/v1.1/email', [
       'timeout' => 30,
       'headers' => [

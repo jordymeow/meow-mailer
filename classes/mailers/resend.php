@@ -36,6 +36,11 @@ class Meow_MWMAIL_Mailers_Resend extends Meow_MWMAIL_Mailers_Base {
       }, $files );
     }
 
+    $headers = $this->extra_headers( $email );
+    if ( $headers ) {
+      $payload['headers'] = (object) $headers;
+    }
+
     $result = $this->http_post( 'https://api.resend.com/emails', [
       'timeout' => 30,
       'headers' => [

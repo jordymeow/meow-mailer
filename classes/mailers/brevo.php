@@ -39,6 +39,11 @@ class Meow_MWMAIL_Mailers_Brevo extends Meow_MWMAIL_Mailers_Base {
       }, $files );
     }
 
+    $headers = $this->extra_headers( $email );
+    if ( $headers ) {
+      $payload['headers'] = (object) $headers;
+    }
+
     $result = $this->http_post( 'https://api.brevo.com/v3/smtp/email', [
       'timeout' => 30,
       'headers' => [
