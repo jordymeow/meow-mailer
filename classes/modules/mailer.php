@@ -437,7 +437,21 @@ class Meow_MWMAIL_Modules_Mailer {
     try {
       $credentials = $this->core->get_provider_options( $provider_key );
       $mailer      = new $class( $this->core, $credentials );
-      return $mailer->send( $email );
+      $result      = $mailer->send( $email );
+      // Custom headers used to be dropped, so they could never cost an email. If a
+      // provider now refuses one that carried some (an odd header from another
+      // plugin, a plan that does not allow them), it goes once more without them:
+      // at worst, the email leaves exactly as it did before.
+      if ( is_wp_error( $result ) && ! empty( $email['custom_headers'] )
+        && in_array( $result->get_error_code(), [ 'mwmail_http_400', 'mwmail_http_422' ], true ) ) {
+        $retry = $mailer->send( array_merge( $email, [ 'custom_headers' => [] ] ) );
+        if ( is_wp_error( $retry ) ) {
+          return $result;
+        }
+        $this->core->log( sprintf( '%s refused the custom headers, sent without them: %s', $provider_key, $result->get_error_message() ) );
+        return $retry;
+      }
+      return $result;
     } catch ( Throwable $e ) {
       return new WP_Error( 'mwmail_send_failed', $e->getMessage() );
     }

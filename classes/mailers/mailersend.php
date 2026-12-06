@@ -39,16 +39,9 @@ class Meow_MWMAIL_Mailers_Mailersend extends Meow_MWMAIL_Mailers_Base {
       }, $files );
     }
 
-    // Custom headers, List-Unsubscribe included, need a Professional plan: lower plans
-    // get the whole request refused (422), so it goes out again without them.
-    $extra = $this->header_fields( $email );
-    $result = $this->post_email( $api_key, $payload + $extra );
-    if ( $extra && is_wp_error( $result ) && $result->get_error_code() === 'mwmail_http_422'
-      && stripos( $result->get_error_message(), 'plan' ) !== false ) {
-      $this->core->log( 'MailerSend: custom headers need a Professional plan, sent without them.' );
-      $result = $this->post_email( $api_key, $payload );
-    }
-
+    // Custom headers, List-Unsubscribe included, need a Professional plan. Lower plans
+    // get a 422, and the mailer module then sends again without them.
+    $result = $this->post_email( $api_key, $payload + $this->header_fields( $email ) );
     return is_wp_error( $result ) ? $result : true;
   }
 
