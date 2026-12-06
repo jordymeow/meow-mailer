@@ -100,7 +100,7 @@ class Meow_MWMAIL_Core {
   const NETWORK_GROUPS = [
     'provider' => [ 'provider', 'fallback_provider', 'fallback_from_email', 'fallback_from_name', 'providers', 'encrypt_secrets' ],
     'sender'   => [ 'from_email', 'from_name', 'force_from', 'reply_to', 'return_path' ],
-    'delivery' => [ 'logs_enabled', 'log_body', 'store_attachments', 'log_retention_days', 'send_in_background', 'max_per_second' ],
+    'delivery' => [ 'logs_enabled', 'log_body', 'store_attachments', 'log_retention_days', 'send_in_background', 'max_per_second', 'log_newsletters' ],
   ];
 
   /** The groups that are shareable on top of 'provider'. */
@@ -233,6 +233,8 @@ class Meow_MWMAIL_Core {
       'return_path'        => '',
       'logs_enabled'       => true,
       'log_body'           => true,
+      // Off: emails carrying List-Unsubscribe (newsletters) are only logged when they fail.
+      'log_newsletters'    => true,
       // Keep the attached files too, so a resend carries them. Off by default: it
       // puts real documents (invoices and the like) in the database, which is a
       // choice a site should make on purpose rather than discover.

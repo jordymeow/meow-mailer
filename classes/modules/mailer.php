@@ -195,6 +195,9 @@ class Meow_MWMAIL_Modules_Mailer {
           'provider'   => $attempt['provider'],
           'email_from' => $this->format_from( $attempt['email'] ?? $item['email'] ),
         ] );
+      } elseif ( $status === 'failed' && $this->core->get_option( 'logs_enabled', true ) && $this->skips_logging( $item['email'] ) ) {
+        // A newsletter was not logged as Pending, but its failure still belongs there.
+        $this->log_email( $attempt['email'] ?? $item['email'], 'failed', $error, $attempt['provider'], (bool) $this->core->get_option( 'log_body', true ) );
       }
       // A listener that throws must not cost the emails still waiting behind this one.
       try {
@@ -491,7 +494,28 @@ class Meow_MWMAIL_Modules_Mailer {
     }
   }
 
+  /**
+   * Whether this email stays out of the log because it is a newsletter, recognised by
+   * its List-Unsubscribe header, which every bulk sender sets. A campaign is thousands
+   * of near-identical rows that bury the emails worth looking at, so with Log
+   * Newsletters off, only the ones that fail are kept.
+   */
+  private function skips_logging( $email ) {
+    if ( $this->core->get_option( 'log_newsletters', true ) ) {
+      return false;
+    }
+    foreach ( array_keys( (array) ( $email['custom_headers'] ?? [] ) ) as $name ) {
+      if ( strcasecmp( (string) $name, 'List-Unsubscribe' ) === 0 ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   private function log_email( $email, $status, $error, $provider, $store_body ) {
+    if ( in_array( $status, [ 'sent', 'pending' ], true ) && $this->skips_logging( $email ) ) {
+      return null;
+    }
     try {
       return $this->core->logs->insert( [
         'created'     => current_time( 'mysql' ),

@@ -407,6 +407,11 @@ const SettingsScreen = ({ onChanged = () => {} }) => {
             <SwitchSetting title={__('Store Body', 'meow-mailer')} name="log_body" checked={options.log_body}
               onChange={(v) => updateOption(v, 'log_body')}
               description={__('Also keep the message itself, so you can read it back and resend it. Turn off if you would rather not keep email content in your database.', 'meow-mailer')} />
+            {options.logs_enabled && (
+              <SwitchSetting title={__('Log Newsletters', 'meow-mailer')} name="log_newsletters" checked={options.log_newsletters !== false}
+                onChange={(v) => updateOption(v, 'log_newsletters')}
+                description={__('Also log the emails newsletter plugins send in bulk (recognised by their unsubscribe link). Turn off to keep campaigns from burying your other emails: the ones that fail are still logged.', 'meow-mailer')} />
+            )}
             {options.log_body && (
               <SwitchSetting title={__('Keep Attachments', 'meow-mailer')} name="store_attachments" checked={options.store_attachments}
                 onChange={(v) => updateOption(v, 'store_attachments')}
