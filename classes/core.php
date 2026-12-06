@@ -98,7 +98,7 @@ class Meow_MWMAIL_Core {
    * own emails.
    */
   const NETWORK_GROUPS = [
-    'provider' => [ 'provider', 'fallback_provider', 'fallback_from_email', 'fallback_from_name', 'providers', 'encrypt_secrets' ],
+    'provider' => [ 'provider', 'fallback_provider', 'fallback_from_email', 'fallback_from_name', 'route_from', 'route_provider', 'providers', 'encrypt_secrets' ],
     'sender'   => [ 'from_email', 'from_name', 'force_from', 'reply_to', 'return_path' ],
     'delivery' => [ 'logs_enabled', 'log_body', 'store_attachments', 'log_retention_days', 'send_in_background', 'max_per_second', 'log_newsletters' ],
   ];
@@ -224,6 +224,10 @@ class Meow_MWMAIL_Core {
       // another domain (one shared domain across an agency's sites, say).
       'fallback_from_email' => '',
       'fallback_from_name'  => '',
+      // Emails sent from these addresses (comma separated) go through route_provider
+      // instead, a newsletter address through a bulk provider, say.
+      'route_from'          => '',
+      'route_provider'      => 'none',
       'from_email'         => '',
       'from_name'          => '',
       'force_from'         => false,

@@ -6,7 +6,7 @@ import {
 } from '@neko-ui';
 
 import { useCoreContext } from '@app/contexts/core';
-import { MAIN_PROVIDERS, fallbackChoices, getProvider, isProviderConfigured } from '@app/providers';
+import { MAIN_PROVIDERS, fallbackChoices, routeChoices, getProvider, isProviderConfigured } from '@app/providers';
 import ProviderFields from './ProviderFields';
 import ProviderPicker from './ProviderPicker';
 import SwitchSetting from './SwitchSetting';
@@ -174,6 +174,8 @@ const SettingsScreen = ({ onChanged = () => {} }) => {
 
   const provider = options.provider;
   const fallback = options.fallback_provider || 'none';
+  const route = options.route_provider || 'none';
+  const hasRoute = route !== 'none' && route !== provider;
 
   // Some providers are set up per domain (Mailgun asks for one). When the From address
   // matches the domain the provider is authorized for, sending from outside the site's
@@ -311,6 +313,31 @@ const SettingsScreen = ({ onChanged = () => {} }) => {
               {/* Sending a test is the last step of setting a provider up, so it
                   lives here rather than in a block of its own. */}
               {!testInSidebar && <><NekoSpacer />{testEmailBar}</>}
+            </>}
+          </NekoBlock>
+        )}
+
+        {!lockedProvider && !firstRun && provider !== 'offline' && (
+          <NekoBlock title={__('Routing', 'meow-mailer')} busy={busy}
+            subtitle={__('Send some emails through another provider, picked by the address they come from. A newsletter address through a bulk provider, for example.', 'meow-mailer')}>
+            <NekoSettings title={__('Go Through', 'meow-mailer')}>
+              <NekoSelect scrolldown name="route_provider" value={route} onChange={(v) => updateOption(v, 'route_provider')}
+                description={__('The provider for the emails sent from the addresses below.', 'meow-mailer')}>
+                {routeChoices(provider).map((r) => <NekoOption key={r.key} value={r.key} label={r.label} />)}
+              </NekoSelect>
+            </NekoSettings>
+            {hasRoute && <>
+              <NekoSettings title={__('Emails From', 'meow-mailer')}>
+                <NekoInput name="route_from" value={options.route_from} placeholder="news@example.com"
+                  onBlur={updateOption} onEnter={updateOption}
+                  description={__('The From addresses to route, separated by commas. These emails keep their own From address, even with Force From on. Everything else goes through your main provider.', 'meow-mailer')} />
+              </NekoSettings>
+              <ProviderFields providerKey={route} />
+              {!isProviderConfigured(route, (options.providers || {})[route]) && (
+                <NekoMessage variant="danger">
+                  {__('This provider has no credentials yet, so routed emails would fail. Fill them in just above.', 'meow-mailer')}
+                </NekoMessage>
+              )}
             </>}
           </NekoBlock>
         )}

@@ -255,6 +255,13 @@ export const fallbackChoices = (activeKey) => [
     .map((p) => ({ key: p.key, label: p.label })),
 ];
 
+// What a From-address route can send through: any real provider but the main one.
+export const routeChoices = (activeKey) => [
+  { key: 'none', label: __('No routing', 'meow-mailer') },
+  ...PROVIDERS.filter((p) => !['none', 'offline', 'wordpress', activeKey].includes(p.key))
+    .map((p) => ({ key: p.key, label: p.label })),
+];
+
 // The fields of a provider that a wp-config.php constant is in charge of. Only their
 // names reach the browser, so they read as empty here while they are in fact set.
 export const constantFields = (key) => ((window.mwmail || {}).constants || {})[key] || [];

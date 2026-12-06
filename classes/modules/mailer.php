@@ -845,9 +845,14 @@ class Meow_MWMAIL_Modules_Mailer {
     $from_email = apply_filters( 'wp_mail_from', $from_email ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core WordPress hook
     $from_name  = apply_filters( 'wp_mail_from_name', $from_name ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core WordPress hook
 
+    // Matched on the From the email arrived with, so Force From cannot hide it.
+    $route = empty( $atts['provider'] ) ? $this->route_for( $from_email, $options ) : null;
+
     // Force From has the last word, over those filters too: WooCommerce and others
     // set their own address through wp_mail_from, which the provider may not have
-    // verified, and forcing exists precisely to stop that.
+    // verified, and forcing exists precisely to stop that. A routed email is the
+    // exception: it keeps the address it was routed by.
+    $force = $force && $route === null;
     if ( $force && ! empty( $options['from_email'] ) ) {
       $from_email = $options['from_email'];
     }
@@ -874,7 +879,7 @@ class Meow_MWMAIL_Modules_Mailer {
       'charset'      => apply_filters( 'wp_mail_charset', $charset ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core WordPress hook
       'custom_headers' => $custom_headers,
       'headers_raw'  => $header_lines,
-      'provider'     => $atts['provider'] ?? null,
+      'provider'     => $atts['provider'] ?? $route,
       // A test email names the route that delivered it, which is only known once the
       // fallback has or has not stepped in, so the mailer fills it in at send time.
       'test'         => ! empty( $atts['test'] ),
@@ -963,6 +968,20 @@ class Meow_MWMAIL_Modules_Mailer {
     }
     $files = array_filter( $files, 'is_string' );
     return array_filter( array_map( 'trim', $files ) );
+  }
+
+  /**
+   * The provider an email is routed to by its From address, if any. Only while a
+   * real provider sends the rest: in Offline mode a route must not start sending.
+   */
+  private function route_for( $from_email, $options ) {
+    $route = (string) ( $options['route_provider'] ?? 'none' );
+    $main  = (string) ( $options['provider'] ?? 'none' );
+    if ( in_array( $route, [ 'none', 'offline', $main ], true ) || in_array( $main, [ 'none', 'offline' ], true ) ) {
+      return null;
+    }
+    $addresses = array_map( 'strtolower', array_map( 'trim', explode( ',', (string) ( $options['route_from'] ?? '' ) ) ) );
+    return in_array( strtolower( trim( (string) $from_email ) ), $addresses, true ) ? $route : null;
   }
 
   private function parse_from( $content ) {

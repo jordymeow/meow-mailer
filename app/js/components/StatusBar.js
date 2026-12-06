@@ -21,6 +21,11 @@ const fill = (template, node) => {
   return <>{before}{node}{after}</>;
 };
 
+const fill2 = (template, first, second) => {
+  const [before, middle = '', after = ''] = String(template).split('%s');
+  return <>{before}{first}{middle}{second}{after}</>;
+};
+
 /**
  * The one-line answer to "is my email working?", shown above every screen.
  *
@@ -47,7 +52,12 @@ export const deliveryState = (options) => {
   }
 
   const fallback = options.fallback_provider;
-  const sentence = [fill(__('All WordPress email goes through %s.', 'meow-mailer'), <Name>{providerName}</Name>)];
+  const route = options.route_provider;
+  const routed = route && route !== 'none' && route !== provider && (options.route_from || '').trim();
+  const sentence = [routed
+    ? fill2(__('WordPress email goes through %s, and the routed addresses through %s.', 'meow-mailer'),
+      <Name>{providerName}</Name>, <Name>{PROVIDER_LABELS[route] || route}</Name>)
+    : fill(__('All WordPress email goes through %s.', 'meow-mailer'), <Name>{providerName}</Name>)];
 
   if (fallback && fallback !== 'none' && fallback !== provider) {
     sentence.push(fill(__('If it refuses one, %s takes over.', 'meow-mailer'), <Name>{PROVIDER_LABELS[fallback] || fallback}</Name>));

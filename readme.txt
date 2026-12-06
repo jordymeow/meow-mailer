@@ -21,7 +21,7 @@ https://youtu.be/IYhA0Ph-sUw
 
 That is Meow Mailer, and all of this is free:
 
-* **One provider, set up once.** Pick the one you use and forget about it. No confusing multi provider routing.
+* **One provider, set up once.** Pick the one you use and forget about it. Need your newsletters on a bulk provider? One simple rule sends the emails from that address through it, no routing maze.
 * **Import from your current SMTP plugin.** Already set up with WP Mail SMTP, Easy WP SMTP or the official Mailgun plugin? Meow Mailer notices and copies the provider, credentials and sender over in one click, so switching never means digging out your API keys again.
 * **A fallback for when it breaks, free.** Name a second provider (or plain WordPress, which needs no setup) and it steps in only when the first one refuses an email. Your mail still goes out, the log tells you exactly who failed and why, and an alert lets you know your main provider needs a look.
 * **A real email log, free.** Every email in a clean table with recipient, subject, provider and status (sent, failed, offline, pending). Click any row to read the full message, see the error, and resend it. Many plugins charge for this. Here it is free.
@@ -72,7 +72,7 @@ You choose a single provider. Generic SMTP talks only to the server you configur
 
 = Can I use more than one provider at a time? =
 
-Not for routing, no, and that's on purpose. One active provider keeps configuration simple and predictable, and you can switch any time in Settings. What you can do is name a second one as a fallback: it never touches your email until the main provider refuses one, so nothing is lost to a bad afternoon.
+Yes, in two simple ways. Routing sends the emails from chosen addresses through a second provider, so a newsletter address can go through a bulk provider while password resets and receipts stay on your main one. Those emails keep their own From address, even with Force From on. And a fallback never touches your email until the main provider refuses one, so nothing is lost to a bad afternoon. That's all on purpose: no rule builder, nothing to untangle later.
 
 = Can I switch from WP Mail SMTP, Easy WP SMTP or FluentSMTP? =
 
