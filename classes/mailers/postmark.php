@@ -11,7 +11,7 @@ class Meow_MWMAIL_Mailers_Postmark extends Meow_MWMAIL_Mailers_Base {
     }
 
     $payload = [
-      'From'          => Meow_MWMAIL_Modules_Mailer::format_address( $email['from_email'], $email['from_name'] ),
+      'From'          => Meow_MWMAIL_Address::format( $email['from_email'], $email['from_name'] ),
       'To'            => implode( ',', $email['to'] ),
       'Subject'       => $email['subject'],
       'MessageStream' => $this->opt( 'message_stream', 'outbound' ) ?: 'outbound',

@@ -214,7 +214,7 @@ abstract class Meow_MWMAIL_Mailers_Base {
   }
 
   protected static function split_address( $address ) {
-    return Meow_MWMAIL_Modules_Mailer::parse_address( $address );
+    return Meow_MWMAIL_Address::parse( $address );
   }
 
   /**

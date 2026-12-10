@@ -212,7 +212,7 @@ class Meow_MWMAIL_Modules_Phpmailer {
       if ( $address === '' ) {
         continue;
       }
-      $formatted = Meow_MWMAIL_Modules_Mailer::format_address( $address, $name );
+      $formatted = Meow_MWMAIL_Address::format( $address, $name );
       if ( ! isset( $known[ $lower ] ) ) {
         $email[ $key ][] = $formatted;
         continue;
@@ -221,7 +221,7 @@ class Meow_MWMAIL_Modules_Phpmailer {
         continue;
       }
       foreach ( (array) ( $email[ $key ] ?? [] ) as $i => $existing ) {
-        if ( strtolower( Meow_MWMAIL_Modules_Mailer::parse_address( $existing )[0] ) === $lower ) {
+        if ( strtolower( Meow_MWMAIL_Address::parse( $existing )[0] ) === $lower ) {
           $email[ $key ][ $i ] = $formatted;
         }
       }

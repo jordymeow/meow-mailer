@@ -11,7 +11,7 @@ class Meow_MWMAIL_Mailers_Emailit extends Meow_MWMAIL_Mailers_Base {
     }
 
     $payload = [
-      'from'    => Meow_MWMAIL_Modules_Mailer::format_address( $email['from_email'], $email['from_name'] ),
+      'from'    => Meow_MWMAIL_Address::format( $email['from_email'], $email['from_name'] ),
       'to'      => array_values( $email['to'] ),
       'subject' => $email['subject'],
     ];

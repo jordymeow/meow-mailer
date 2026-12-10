@@ -50,6 +50,6 @@ class Meow_MWMAIL_Mailers_Mailgun extends Meow_MWMAIL_Mailers_Base {
   }
 
   private function from( $email ) {
-    return Meow_MWMAIL_Modules_Mailer::format_address( $email['from_email'], $email['from_name'] );
+    return Meow_MWMAIL_Address::format( $email['from_email'], $email['from_name'] );
   }
 }

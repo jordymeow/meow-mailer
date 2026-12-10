@@ -647,108 +647,9 @@ class Meow_MWMAIL_Modules_Mailer {
   }
 
   private function format_from( $email ) {
-    return self::format_address( (string) $email['from_email'], (string) ( $email['from_name'] ?? '' ) );
+    return Meow_MWMAIL_Address::format( (string) $email['from_email'], (string) ( $email['from_name'] ?? '' ) );
   }
 
-  /**
-   * Split an address list on the commas that separate addresses. A comma inside
-   * quotes or <> belongs to a name, and so does one in an unquoted name such as
-   * `Smith, John <john@site.com>`, which forms build from what visitors type: a piece
-   * without an @ is a name fragment, so it joins the next one. Core's plain
-   * explode( ',' ) turns those into broken names and bogus recipients.
-   *
-   * @return array  Each address normalized by format_address().
-   */
-  public static function split_addresses( $list, $quotes = true ) {
-    $list   = (string) $list;
-    $parts  = [];
-    $buffer = '';
-    $quoted = $angle = false;
-    $length = strlen( $list );
-    for ( $i = 0; $i < $length; $i++ ) {
-      $char = $list[ $i ];
-      if ( $char === '\\' && $quoted && $i + 1 < $length ) {
-        $buffer .= $char . $list[ ++$i ];
-        continue;
-      }
-      if ( $char === '"' && $quotes ) {
-        $quoted = ! $quoted;
-      } elseif ( ! $quoted && $char === '<' ) {
-        $angle = true;
-      } elseif ( ! $quoted && $char === '>' ) {
-        $angle = false;
-      } elseif ( $char === ',' && ! $quoted && ! $angle ) {
-        $parts[] = $buffer;
-        $buffer  = '';
-        continue;
-      }
-      $buffer .= $char;
-    }
-    $parts[] = $buffer;
-    // A stray quote (Pat 5" Tall) never closes, and would swallow every address after
-    // it: read the line again with quotes as plain characters.
-    if ( $quoted ) {
-      return self::split_addresses( $list, false );
-    }
-
-    $out     = [];
-    $pending = null;
-    foreach ( $parts as $part ) {
-      if ( trim( $part ) === '' ) {
-        continue;
-      }
-      // Only a "Name <email>" can carry the fragment; before a bare email it was junk.
-      if ( $pending !== null && preg_match( '/<[^<>]+>\s*$/', $part ) ) {
-        $part = $pending . ',' . $part;
-      }
-      if ( strpos( $part, '@' ) === false ) {
-        $pending = $pending === null ? $part : $pending . ',' . $part;
-        continue;
-      }
-      $pending = null;
-      list( $address, $name ) = self::parse_address( $part );
-      if ( $address !== '' ) {
-        $out[] = self::format_address( $address, $name );
-      }
-    }
-    return $out;
-  }
-
-  /**
-   * An address and its display name, from "Name <email>", "\"Name\" <email>" or a bare email.
-   *
-   * @return array  [ email, name ]
-   */
-  public static function parse_address( $address ) {
-    $address = trim( (string) $address );
-    $name    = '';
-    if ( preg_match( '/^(.*)<([^<>]+)>$/s', $address, $m ) ) {
-      $name    = trim( $m[1] );
-      $address = trim( $m[2] );
-      if ( strlen( $name ) >= 2 && $name[0] === '"' && substr( $name, -1 ) === '"' ) {
-        $name = str_replace( [ '\\"', '\\\\' ], [ '"', '\\' ], substr( $name, 1, -1 ) );
-      } else {
-        $name = trim( $name, ' "' );
-      }
-    }
-    return [ $address, $name ];
-  }
-
-  /**
-   * "Name <email>", with the name quoted when it holds a character that would
-   * otherwise break the header (a comma reads as a second address). Providers that
-   * take the header as a string pass it on as is, so it has to be valid here.
-   */
-  public static function format_address( $address, $name = '' ) {
-    $name = trim( (string) $name );
-    if ( $name === '' ) {
-      return (string) $address;
-    }
-    if ( preg_match( '/[()<>\[\]:;@\\\\,"]/', $name ) ) {
-      $name = '"' . addcslashes( $name, '"\\' ) . '"';
-    }
-    return $name . ' <' . $address . '>';
-  }
 
   /**
    * Turn raw wp_mail() arguments into a normalized structure. Mirrors the parsing
@@ -763,7 +664,7 @@ class Meow_MWMAIL_Modules_Mailer {
     $embeds      = $this->normalize_files( $atts['embeds'] ?? [] ); // inline images, since WP 6.9
 
     // Array items too: core leaves them as they are, which is how a comma name in one reached the providers unquoted.
-    $to = array_merge( [], ...array_values( array_map( [ self::class, 'split_addresses' ], (array) $to ) ) );
+    $to = array_merge( [], ...array_values( array_map( [ 'Meow_MWMAIL_Address', 'split' ], (array) $to ) ) );
 
     $from_email = $from_name = $return_path = '';
     $content_type = 'text/plain';
@@ -833,7 +734,7 @@ class Meow_MWMAIL_Modules_Mailer {
       $from_email = $this->default_from_email();
     }
     if ( empty( $reply_to ) && ! empty( $options['reply_to'] ) ) {
-      $reply_to = self::split_addresses( self::fill_placeholders( $options['reply_to'] ) );
+      $reply_to = Meow_MWMAIL_Address::split( self::fill_placeholders( $options['reply_to'] ) );
     }
     // A header on the message wins over the setting: it is per-email and deliberate,
     // where the setting is the site-wide default.
@@ -947,7 +848,7 @@ class Meow_MWMAIL_Modules_Mailer {
       list( $name, $content ) = $pair;
       $key = $map[ strtolower( $name ) ] ?? null;
       if ( $key !== null ) {
-        $out[ $key ] = array_merge( $out[ $key ], self::split_addresses( $content ) );
+        $out[ $key ] = array_merge( $out[ $key ], Meow_MWMAIL_Address::split( $content ) );
       }
     }
     foreach ( $out as $key => $list ) {
@@ -985,7 +886,7 @@ class Meow_MWMAIL_Modules_Mailer {
   }
 
   private function parse_from( $content ) {
-    list( $email, $name ) = self::parse_address( $content );
+    list( $email, $name ) = Meow_MWMAIL_Address::parse( $content );
     return [ 'name' => $name, 'email' => $email ];
   }
 
