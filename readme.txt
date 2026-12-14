@@ -142,6 +142,10 @@ Meow Mailer is open source. The full source, including the React code used to bu
 
 == Changelog ==
 
+= 1.0.0 (2026/12/14) =
+* Add: Delivery events (delivered, bounced and spam complaints) from Mailgun, Brevo and Emailit, visible in the log and sent to FluentCRM.
+* Update: Refreshed the shared dashboard with its health, status and errors screens.
+
 = 0.3.9 (2026/12/10) =
 * Update: Marked as tested with WordPress 7.2.
 * Fix: Moved the address helpers into their own class so a half-cached update can't break sending.
