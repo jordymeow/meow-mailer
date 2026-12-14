@@ -54,6 +54,10 @@ class Meow_MWMAIL_Mailers_Brevo extends Meow_MWMAIL_Mailers_Base {
       'body'    => wp_json_encode( $payload ),
     ] );
 
-    return is_wp_error( $result ) ? $result : true;
+    if ( is_wp_error( $result ) ) {
+      return $result;
+    }
+    $this->message_id = self::clean_id( $result['messageId'] ?? '' );
+    return true;
   }
 }

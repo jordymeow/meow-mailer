@@ -46,7 +46,11 @@ class Meow_MWMAIL_Mailers_Mailgun extends Meow_MWMAIL_Mailers_Base {
       'body'    => $multipart['body'],
     ] );
 
-    return is_wp_error( $result ) ? $result : true;
+    if ( is_wp_error( $result ) ) {
+      return $result;
+    }
+    $this->message_id = self::clean_id( $result['id'] ?? '' );
+    return true;
   }
 
   private function from( $email ) {

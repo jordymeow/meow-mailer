@@ -143,6 +143,11 @@ class Meow_MWMAIL_Admin extends MeowKit_MWMAIL_Admin {
       // To compare against the From address: mail sent from a domain the site does
       // not own is the most common reason a "sent" email never arrives.
       'site_domain' => wp_parse_url( home_url(), PHP_URL_HOST ),
+      // The delivery events webhook URLs, with the site's secret token in them.
+      'events' => [
+        'urls'      => array_combine( Meow_MWMAIL_Modules_Events::PROVIDERS, array_map( [ $this->core->events, 'webhook_url' ], Meow_MWMAIL_Modules_Events::PROVIDERS ) ),
+        'fluentcrm' => class_exists( 'FluentCrm\\App\\Models\\Subscriber' ),
+      ],
     ] );
   }
 

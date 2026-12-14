@@ -37,6 +37,7 @@ That is Meow Mailer, and all of this is free:
 * **Test and resend.** Check your setup with an HTML or plain text test, and resend any logged message in one click.
 * **Auto prune.** Keep logs forever, or delete anything older than 7, 30 or 90 days.
 * **Multisite ready.** Set your provider up once on the main site and let every site of the network use it, or leave each site to configure its own. Email logs always stay per site.
+* **Know when an email bounced.** With Mailgun, Brevo or Emailit, paste one webhook URL into your provider and the log tells you which emails were delivered, which bounced, and which were marked as spam. It can also mark those contacts in FluentCRM, so your next campaign skips them.
 * **Light and private.** No bloat, no tracking. Your credentials can live in `wp-config.php` instead of the database.
 
 = What Meow Mailer will never do =

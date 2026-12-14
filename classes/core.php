@@ -12,6 +12,7 @@ class Meow_MWMAIL_Core {
   public $alerts = null;
   public $notifications = null;
   public $is_rest = false;
+  public $events = null;
 
   private $option_name = 'mwmail_options';
 
@@ -35,6 +36,7 @@ class Meow_MWMAIL_Core {
     $this->mailer    = new Meow_MWMAIL_Modules_Mailer( $this );
     $this->phpmailer = new Meow_MWMAIL_Modules_Phpmailer( $this );
     $this->alerts    = new Meow_MWMAIL_Modules_Alerts( $this );
+    $this->events    = new Meow_MWMAIL_Modules_Events( $this );
 
     // Also on every request: the core notifications it suppresses are triggered from
     // the front-end (a comment, a registration) as often as from the admin.
@@ -246,6 +248,10 @@ class Meow_MWMAIL_Core {
       'log_retention_days' => 0, // 0 = keep forever
       'send_in_background' => false,
       'max_per_second'     => 0, // 0 = as fast as WordPress sends
+      // The secret in the delivery events webhook URLs, created when first shown.
+      'events_token'       => '',
+      // Mark the contacts behind bounces and spam complaints in FluentCRM.
+      'events_fluentcrm'   => false,
       'alerts_enabled'     => false,
       'alerts_email'       => '', // empty = the site admin address
       'alerts_webhook'     => '', // empty = no webhook, the alerts and summary go by email only
@@ -264,7 +270,7 @@ class Meow_MWMAIL_Core {
     return [
       'smtp'       => [ 'host' => '', 'port' => 587, 'encryption' => 'tls', 'autotls' => true, 'auth' => true, 'username' => '', 'password' => '' ],
       'smtp_secondary' => [ 'host' => '', 'port' => 587, 'encryption' => 'tls', 'autotls' => true, 'auth' => true, 'username' => '', 'password' => '' ],
-      'mailgun'    => [ 'api_key' => '', 'domain' => '', 'region' => 'us' ],
+      'mailgun'    => [ 'api_key' => '', 'domain' => '', 'region' => 'us', 'webhook_key' => '' ],
       'brevo'      => [ 'api_key' => '' ],
       'sendgrid'   => [ 'api_key' => '' ],
       'ses'        => [ 'access_key' => '', 'secret_key' => '', 'region' => 'us-east-1' ],
@@ -272,7 +278,7 @@ class Meow_MWMAIL_Core {
       'smtp2go'    => [ 'api_key' => '' ],
       'mailjet'    => [ 'api_key' => '', 'secret_key' => '' ],
       'resend'     => [ 'api_key' => '' ],
-      'emailit'    => [ 'api_key' => '' ],
+      'emailit'    => [ 'api_key' => '', 'webhook_key' => '' ],
       'mailersend' => [ 'api_key' => '' ],
       'maileroo'   => [ 'api_key' => '' ],
       'gmail'      => [ 'client_id' => '', 'client_secret' => '', 'access_token' => '', 'refresh_token' => '', 'expires' => 0 ],
@@ -408,7 +414,7 @@ class Meow_MWMAIL_Core {
 
   /** Credential fields that must never be exposed to the browser. */
   public function secret_fields() {
-    return [ 'password', 'api_key', 'secret_key', 'server_token', 'client_secret', 'certificate', 'access_token', 'refresh_token' ];
+    return [ 'password', 'api_key', 'secret_key', 'server_token', 'client_secret', 'certificate', 'access_token', 'refresh_token', 'webhook_key' ];
   }
 
   /**

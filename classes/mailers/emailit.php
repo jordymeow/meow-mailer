@@ -54,6 +54,12 @@ class Meow_MWMAIL_Mailers_Emailit extends Meow_MWMAIL_Mailers_Base {
       'body'    => wp_json_encode( $payload ),
     ] );
 
-    return is_wp_error( $result ) ? $result : true;
+    if ( is_wp_error( $result ) ) {
+      return $result;
+    }
+    // One email, and one ID, per recipient: the events name each of them.
+    $ids = ! empty( $result['ids'] ) && is_array( $result['ids'] ) ? array_values( $result['ids'] ) : [ $result['id'] ?? '' ];
+    $this->message_id = implode( ' ', array_filter( array_map( [ self::class, 'clean_id' ], $ids ) ) );
+    return true;
   }
 }

@@ -48,6 +48,12 @@ define( 'MWMAIL_LOG_COLUMNS', [
   'status'      => "VARCHAR(20) NOT NULL DEFAULT ''",
   'error'       => 'TEXT NOT NULL',
   'retries'     => 'SMALLINT(6) NOT NULL DEFAULT 0',
+  // What the provider reported after accepting the email, from its webhooks: the ID it
+  // gave the email (several, space separated, when it gives one per recipient), then
+  // delivered / bounced / complained, with the reason when there is one.
+  'message_id'    => "VARCHAR(255) NOT NULL DEFAULT ''",
+  'delivery'      => "VARCHAR(20) NOT NULL DEFAULT ''",
+  'delivery_note' => 'TEXT NULL',
 ] );
 
 require_once( MWMAIL_PATH . '/classes/init.php' );

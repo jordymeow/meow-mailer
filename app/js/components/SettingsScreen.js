@@ -12,6 +12,7 @@ import ProviderPicker from './ProviderPicker';
 import SwitchSetting from './SwitchSetting';
 import MaintenanceBlock from './MaintenanceBlock';
 import SecurityBlock from './SecurityBlock';
+import DeliveryEventsBlock from './DeliveryEventsBlock';
 import { sendTestEmail, setNetworkMode, testWebhook } from '@app/requests';
 import { network, wpMailOwner, siteDomain } from '@app/settings';
 import { wrapperBody } from '@app/layout';
@@ -392,6 +393,8 @@ const SettingsScreen = ({ onChanged = () => {} }) => {
             </NekoSettings>
           </NekoBlock>
         )}
+
+        {!lockedProvider && <DeliveryEventsBlock />}
 
         {/* Under the provider it moves and the credentials it carries, since that is
             what an export is mostly a copy of. */}

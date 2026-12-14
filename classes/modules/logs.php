@@ -17,9 +17,9 @@ class Meow_MWMAIL_Modules_Logs {
   private $table_name = null;
   private $db_check = false;
   private $create_attempted = false;
-  private $files_column = null; // null = not looked at yet
+  private $columns = null; // the table's real columns, null = not looked at yet
 
-  const MWMAIL_DB_LOGS_VERSION = '1.1';
+  const MWMAIL_DB_LOGS_VERSION = '1.2';
 
   public function __construct( $core = null ) {
     global $wpdb;
@@ -101,7 +101,8 @@ class Meow_MWMAIL_Modules_Logs {
     // The list view never needs the heavy body column. Headers are read only to pull
     // the Cc / Bcc / Reply-To out of them, and dropped again before they are returned.
     $limit_sql = $limit > 0 ? $this->wpdb->prepare( ' LIMIT %d, %d', $offset, $limit ) : '';
-    $query     = "SELECT id, created, email_to, email_from, subject, headers, provider, status, error, retries FROM {$this->table_name} WHERE {$where_sql} ORDER BY {$sort_col} {$sort_dir}{$limit_sql}";
+    $list_cols = implode( ', ', $this->real_columns( [ 'body', 'files', 'attachments', 'message_id' ] ) );
+    $query     = "SELECT {$list_cols} FROM {$this->table_name} WHERE {$where_sql} ORDER BY {$sort_col} {$sort_dir}{$limit_sql}";
 
     // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter
     $rows = $this->wpdb->get_results( $query, ARRAY_A );
@@ -135,13 +136,46 @@ class Meow_MWMAIL_Modules_Logs {
    * email matters far more than carrying the files.
    */
   private function has_files_column() {
-    if ( $this->files_column !== null ) {
-      return $this->files_column;
+    return $this->has_column( 'files' );
+  }
+
+  /**
+   * The same goes for every column added after the first release (files, then the
+   * delivery events ones): a missing one must turn its feature off, never break an
+   * insert or a select that names it.
+   */
+  public function has_column( $name ) {
+    if ( $this->columns === null ) {
+      // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+      $this->columns = (array) $this->wpdb->get_col( "SHOW COLUMNS FROM {$this->table_name}" );
     }
+    return in_array( $name, $this->columns, true );
+  }
+
+  /** The schema's columns that the table really has, for building queries. */
+  private function real_columns( $exclude = [] ) {
+    return array_values( array_filter( array_keys( MWMAIL_LOG_COLUMNS ), function ( $c ) use ( $exclude ) {
+      return ! in_array( $c, $exclude, true ) && $this->has_column( $c );
+    } ) );
+  }
+
+  /**
+   * The row a provider's delivery event is about. Emailit gives one ID per recipient,
+   * stored space separated, hence the LIKEs; the recent-only window keeps those from
+   * scanning the whole table.
+   */
+  public function find_by_message_id( $id ) {
+    if ( $id === '' || ! $this->check_db() || ! $this->has_column( 'message_id' ) ) {
+      return null;
+    }
+    $like   = $this->wpdb->esc_like( $id );
+    $cutoff = gmdate( 'Y-m-d H:i:s', current_time( 'timestamp' ) - 30 * DAY_IN_SECONDS );
     // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-    $found = $this->wpdb->get_var( "SHOW COLUMNS FROM {$this->table_name} LIKE 'files'" );
-    $this->files_column = ! empty( $found );
-    return $this->files_column;
+    $row = $this->wpdb->get_row( $this->wpdb->prepare(
+      "SELECT id, delivery, delivery_note FROM {$this->table_name} WHERE message_id = %s OR ( created >= %s AND ( message_id LIKE %s OR message_id LIKE %s OR message_id LIKE %s ) ) ORDER BY id DESC LIMIT 1",
+      $id, $cutoff, $like . ' %', '% ' . $like, '% ' . $like . ' %'
+    ), ARRAY_A );
+    return $row ?: null;
   }
 
   /** Public so the mailer can skip building a payload nothing can store. */
@@ -158,7 +192,7 @@ class Meow_MWMAIL_Modules_Logs {
     if ( ! $this->check_db() ) {
       throw new Exception( esc_html__( 'Could not access the database.', 'meow-mailer' ) );
     }
-    $columns  = implode( ', ', array_diff( array_keys( MWMAIL_LOG_COLUMNS ), [ 'files' ] ) );
+    $columns  = implode( ', ', $this->real_columns( [ 'files' ] ) );
     $has_expr = $this->has_files_column() ? '( files IS NOT NULL AND LENGTH( files ) > 0 )' : '0';
     // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
     $row = $this->wpdb->get_row( $this->wpdb->prepare(
@@ -389,7 +423,7 @@ class Meow_MWMAIL_Modules_Logs {
       if ( $column === 'id' ) {
         continue;
       }
-      if ( isset( $data[ $column ] ) ) {
+      if ( isset( $data[ $column ] ) && $this->has_column( $column ) ) {
         $row[ $column ] = $data[ $column ];
       }
     }
@@ -407,7 +441,7 @@ class Meow_MWMAIL_Modules_Logs {
     }
     $row = [];
     foreach ( array_keys( MWMAIL_LOG_COLUMNS ) as $column ) {
-      if ( $column !== 'id' && isset( $data[ $column ] ) ) {
+      if ( $column !== 'id' && isset( $data[ $column ] ) && $this->has_column( $column ) ) {
         $row[ $column ] = $data[ $column ];
       }
     }
@@ -503,7 +537,7 @@ class Meow_MWMAIL_Modules_Logs {
         MWMAIL_LOG_COLUMNS
       );
       $definitions = implode( ",\n", $definitions )
-        . ', PRIMARY KEY (id), KEY created (created), KEY status (status)';
+        . ', PRIMARY KEY (id), KEY created (created), KEY status (status), KEY message_id (message_id(64))';
 
       $sql = "CREATE TABLE {$this->table_name} ( {$definitions} ) {$charset_collate};";
       require_once ABSPATH . 'wp-admin/includes/upgrade.php';
@@ -532,9 +566,14 @@ class Meow_MWMAIL_Modules_Logs {
         $alter[] = "ADD COLUMN $name $definition";
       }
     }
+    // Webhook events look rows up by it, one query per event.
+    if ( ! in_array( 'message_id', $existing_names, true ) ) {
+      $alter[] = 'ADD KEY message_id (message_id(64))';
+    }
     if ( ! empty( $alter ) ) {
       // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, PluginCheck.Security.DirectDB.UnescapedDBParameter
       $this->wpdb->query( "ALTER TABLE {$this->table_name} " . implode( ', ', $alter ) );
+      $this->columns = null;
     }
     update_option( 'mwmail_db_logs_version', self::MWMAIL_DB_LOGS_VERSION );
   }

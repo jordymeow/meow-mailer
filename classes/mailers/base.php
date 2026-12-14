@@ -7,6 +7,13 @@ abstract class Meow_MWMAIL_Mailers_Base {
   protected $core = null;
   protected $options = []; // provider credentials
 
+  /**
+   * The ID the provider gave the email it accepted, so its delivery events can be
+   * matched to the log row later. Several, space separated, when it gives one per
+   * recipient. Empty for providers without delivery events.
+   */
+  public $message_id = '';
+
   public function __construct( $core, $options = [] ) {
     $this->core    = $core;
     $this->options = is_array( $options ) ? $options : [];
@@ -211,6 +218,11 @@ abstract class Meow_MWMAIL_Mailers_Base {
     } catch ( \PHPMailer\PHPMailer\Exception $e ) {
       $core->log( 'Invalid address skipped: ' . $address );
     }
+  }
+
+  /** Providers disagree on wrapping IDs in <>, even between their API and their events. */
+  public static function clean_id( $id ) {
+    return trim( (string) $id, " \t<>" );
   }
 
   protected static function split_address( $address ) {

@@ -18,6 +18,16 @@ const LIMIT = 20;
 // MainScreen, which stays mounted and shares them with the statistics.
 let viewState = { page: 1, sort: { accessor: 'created', by: 'desc' } };
 
+// What the provider reported after accepting the email, through its webhooks.
+export const deliveryOf = (delivery) => {
+  switch (delivery) {
+    case 'delivered':  return { type: 'ok', label: __('Delivered', 'meow-mailer') };
+    case 'bounced':    return { type: 'error', label: __('Bounced', 'meow-mailer') };
+    case 'complained': return { type: 'warning', label: __('Marked as spam', 'meow-mailer') };
+    default:           return null;
+  }
+};
+
 export const statusOf = (status) => {
   switch (status) {
     case 'sent':    return { type: 'ok', label: __('Sent', 'meow-mailer') };
@@ -32,6 +42,9 @@ export const statusOf = (status) => {
 // title: an icon with no words is only obvious to whoever chose it.
 const STATUS_ICONS = {
   sent:    { icon: 'check-circle', color: 'var(--neko-green)' },
+  delivered:  { icon: 'check-circle', color: 'var(--neko-green)' },
+  bounced:    { icon: 'alert-triangle', color: 'var(--neko-red)' },
+  complained: { icon: 'alert-triangle', color: 'var(--neko-orange)' },
   failed:  { icon: 'alert-circle', color: 'var(--neko-red)' },
   offline: { icon: 'pause-circle', color: 'var(--neko-gray-60)' },
   pending: { icon: 'timer-outline', color: 'var(--neko-orange)' },
@@ -162,7 +175,9 @@ const LogsScreen = ({ filters, onView, onExplainError, reloadSignal,
   }
 
   const data = rows.map((row) => {
-    const st = statusOf(row.status);
+    // Once the provider has said more than "accepted", that is what the icon shows.
+    const delivery = row.status === 'sent' ? deliveryOf(row.delivery) : null;
+    const st = delivery || statusOf(row.status);
     // Cc/Bcc have no column of their own; without this hint the email looks like it
     // only ever went to one person.
     const extra = countAddresses(row.cc) + countAddresses(row.bcc);
@@ -177,7 +192,7 @@ const LogsScreen = ({ filters, onView, onExplainError, reloadSignal,
       // Only a failure has something to explain, so only that icon invites a click.
       // The modal itself is owned by MainScreen, alongside the email one, so both
       // live at the page root rather than inside a table that re-renders constantly.
-      status: <StatusCell status={row.status} label={st.label}
+      status: <StatusCell status={delivery ? row.delivery : row.status} label={st.label}
         onExplain={row.status === 'failed' ? () => onExplainError(row) : null} />,
       actions: (
         <NekoButton rounded icon="search" className="primary" title={__('View', 'meow-mailer')} aria-label={__('View email', 'meow-mailer')}

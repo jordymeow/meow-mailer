@@ -175,4 +175,5 @@ const ProviderFields = ({ providerKey }) => {
   );
 };
 
+export { Field };
 export default ProviderFields;

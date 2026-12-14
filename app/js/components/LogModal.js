@@ -4,7 +4,7 @@ import { NekoModal, NekoButton, NekoSpinner, NekoStatus } from '@neko-ui';
 
 import { fetchLog, resendLog } from '@app/requests';
 import { PROVIDER_LABELS } from '@app/providers';
-import { statusOf } from './LogsScreen';
+import { statusOf, deliveryOf } from './LogsScreen';
 import { __ } from '@app/i18n';
 
 const Row = ({ label, value }) => (
@@ -43,6 +43,7 @@ const LogModal = ({ id, onClose, onResent }) => {
   };
 
   const st = log ? statusOf(log.status) : null;
+  const delivery = log && log.status === 'sent' ? deliveryOf(log.delivery) : null;
   // Delivered, but with an error recorded: only the fallback path writes that pair.
   const rescued = !!(log && log.status === 'sent' && log.error);
   const isHtml = log && /<[a-z][\s\S]*>/i.test(log.body || '');
@@ -53,6 +54,10 @@ const LogModal = ({ id, onClose, onResent }) => {
     <div>
       <Row label={__('Date', 'meow-mailer')} value={log.created} />
       <Row label={__('Status', 'meow-mailer')} value={<NekoStatus status={st.type}>{st.label}</NekoStatus>} />
+      {delivery ? <Row label={__('Delivery', 'meow-mailer')} value={<>
+        <NekoStatus status={delivery.type}>{delivery.label}</NekoStatus>
+        {log.delivery_note ? <div style={{ marginTop: 4, whiteSpace: 'pre-line', color: 'var(--neko-gray-60)' }}>{log.delivery_note}</div> : null}
+      </>} /> : null}
       <Row label={__('Provider', 'meow-mailer')} value={PROVIDER_LABELS[log.provider] || log.provider || '-'} />
       <Row label={__('From', 'meow-mailer')} value={log.email_from || '-'} />
       <Row label={__('To', 'meow-mailer')} value={log.email_to} />
