@@ -32,7 +32,7 @@ const phpMinor = ( version ) => {
 // The few words a problem keeps on screen; the full explanation is the check's note (tooltip).
 const PROBLEM_WORDS = {
   php: 'ask your host for 8.3', memory: 'low', time: 'short', upload: 'small', vars: 'low',
-  https: 'not secure', cron: 'not running', debug: 'shown to visitors',
+  cron: 'not running', debug: 'shown to visitors',
 };
 
 // One line per fact, in two groups (Server, WordPress): what it is, its value, a verdict and why.
@@ -84,8 +84,11 @@ const siteChecks = ( site ) => {
   if ( site.wordpress ) add( 'wordpress', 'wordpress', 'WordPress', site.wordpress, 'neutral', site.multisite ? 'Multisite network.' : '' );
   if ( site.theme ) add( 'wordpress', 'theme', 'Theme', site.theme, 'neutral' );
   if ( site.plugins ) add( 'wordpress', 'plugins', 'Plugins', `${site.plugins.length} active`, 'neutral' );
+  // "HTTPS: off", nothing more: "not secure" next to HTTPS read oddly (Jordy, 12-12). And no warning
+  // on a site on this computer, where plain http is normal.
   if ( site.https ) add( 'wordpress', 'https', 'HTTPS', 'on', 'good', 'Visitors are on a secure connection.' );
-  else add( 'wordpress', 'https', 'HTTPS', 'off', 'warning', 'Browsers flag the site as not secure.' );
+  else if ( site.local ) add( 'wordpress', 'https', 'HTTPS', 'off', 'neutral', 'Normal for a site on your own computer.' );
+  else add( 'wordpress', 'https', 'HTTPS', 'off', 'warning', 'The site address starts with http://, so browsers mark every page "Not secure". Your host can turn HTTPS on, often for free.' );
   const late = Number( site.cron_overdue ) || 0;
   const lateBy = `late by ${late >= 1440 ? `${Math.round( late / 1440 )} d` : `${Math.round( late / 60 )} h`}`;
   // The oldest task alone says little: one task left behind by a removed plugin stays late
@@ -107,7 +110,7 @@ const siteChecks = ( site ) => {
 
 // The three ratings at the top of the Health tab, out of 5. All local: the server's facts, this
 // week's errors, and the speed test once it has run (until then Speed waits for it).
-const healthRatings = ( checks, problems, speed ) => {
+const healthRatings = ( checks, problems, speed, logUnreadable ) => {
   const ratings = [];
   if ( speed && speed.length ) {
     const worst = Math.max( ...speed.map( t => t.ms ) );
@@ -126,6 +129,10 @@ const healthRatings = ( checks, problems, speed ) => {
     : { area: 'Environment', rating: 5, label: 'Well set up', summary: 'PHP and WordPress give your site enough room.' } );
   if ( problems === undefined ) {
     ratings.push( { area: 'Errors', rating: 0, label: 'Reading the log…', summary: 'Looking at the last 7 days.' } );
+  }
+  else if ( logUnreadable && !problems.length ) {
+    // Never a green "no errors" for a log we couldn't open.
+    ratings.push( { area: 'Errors', rating: 0, label: 'Log not readable', summary: 'Your host keeps the PHP error log where WordPress can\'t read it. Your hosting panel shows it.' } );
   }
   else {
     const fatal = problems.filter( p => ['fatal', 'parse', 'exception'].includes( p.type ) ).length;

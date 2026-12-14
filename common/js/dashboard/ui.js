@@ -1,4 +1,4 @@
-// The dashboard's shared look: white cards on the blue workspace, a thin coloured bar for the state.
+// The dashboard's shared look: coloured bento tiles (Home, Health) and white cards for the rest.
 import Styled from 'styled-components';
 
 const GREEN = '#1f9d5c';
@@ -12,7 +12,7 @@ const TONE_COLORS = { good: GREEN, warning: ORANGE, bad: RED };
 const card = `
   background: white;
   border-radius: 12px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 14px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 0 0 1px #e6e8ef, 0 1px 2px rgba(15, 23, 42, 0.04);
 `;
 
 // A white card with a list of rows, the building block of the Home and Site tabs.
@@ -82,4 +82,101 @@ const StyledPanel = Styled.div`
   }
 `;
 
-export { GREEN, ORANGE, RED, GREY, MUTED, LINE, TONE_COLORS, card, StyledPanel };
+// The bento tiles of Home and Health (Jordy, 12-12: "very fun"). A tile is coloured by --c1/--c2,
+// says one thing big, and carries a picture big and tilted off its bottom right corner: a mascot
+// (.mascot) or a white glyph (.deco). Both sit behind the text and never take a click.
+const TILE_TONES = {
+  good: ['#34b872', '#1c8a57'],
+  warning: ['#f2a640', '#d4721a'],
+  bad: ['#ee6363', '#c23b3b'],
+  none: ['#8b93a7', '#5f677b'],
+  ai: ['#7a5cf0', '#3d38a8'],
+  night: ['#33568f', '#1b2c55'],
+  peach: ['#ff9a7b', '#e0607e'],
+};
+const tileColors = ( name ) => {
+  const [c1, c2] = TILE_TONES[name] || TILE_TONES.none;
+  return { '--c1': c1, '--c2': c2 };
+};
+
+const tileKit = `
+  .tile {
+    position: relative;
+    isolation: isolate;
+    /* clip, not just hidden: the picture sticks out of the corner, and a hidden overflow can still be
+       scrolled, so focusing a button inside used to slide the whole tile up. */
+    overflow: hidden;
+    overflow: clip;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 18px 20px;
+    border-radius: 22px;
+    color: #fff;
+    background: linear-gradient(140deg, var(--c1, #8b93a7), var(--c2, #5f677b));
+  }
+  .tile.white { color: var(--neko-font-color); background: #fff; box-shadow: 0 0 0 1px #e6e8ef; }
+
+  .tile .mascot {
+    position: absolute;
+    z-index: -1;
+    right: -14px;
+    bottom: -18px;
+    width: 128px;
+    height: 128px;
+    border-radius: 28px;
+    transform: rotate(-8deg);
+    filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.25));
+    pointer-events: none;
+  }
+  .tile .deco {
+    position: absolute;
+    z-index: -1;
+    right: -18px;
+    bottom: -22px;
+    width: 120px;
+    height: 120px;
+    color: #fff;
+    opacity: 0.22;
+    transform: rotate(-12deg);
+    pointer-events: none;
+  }
+
+  .tile .name { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
+  .tile .sub { max-width: 62%; font-size: 13px; line-height: 1.35; opacity: 0.92; }
+  .tile .num {
+    position: relative;
+    margin-top: auto;
+    font-size: 40px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    small { margin-left: 6px; font-size: 14px; font-weight: 600; letter-spacing: 0; opacity: 0.85; }
+  }
+  .tile .word { margin-top: auto; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
+
+  /* The tile's one action: a translucent pill. Also used as a <button>. */
+  .tile .go {
+    align-self: flex-start;
+    margin-top: auto;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.2);
+    color: #fff;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s;
+    &:hover, &:focus-visible { background: rgba(255, 255, 255, 0.32); color: #fff; }
+    &:disabled { opacity: 0.7; cursor: default; }
+  }
+  .tile.white .go { background: #eef3fd; color: var(--neko-main-color); &:hover { background: #e1eafb; } }
+  .tile .num + .go, .tile .word + .go { margin-top: 12px; }
+`;
+
+export { GREEN, ORANGE, RED, GREY, MUTED, LINE, TONE_COLORS, card, StyledPanel, tileKit, tileColors };

@@ -1,14 +1,14 @@
-// The Health tab: three ratings, then the server and WordPress in plain words (always visible),
-// a speed test and AI Engine's opinion that open inline, the support report, and every PHP setting
-// folded at the very bottom. White cards only.
+// The Health tab, as a bento like Home (Jordy, 12-12): three coloured ratings, the server and
+// WordPress in plain words, then a speed test, the support report and AI Engine's opinion as tiles,
+// and every PHP setting folded at the very bottom.
 
 import React, { useState, useMemo, useCallback } from 'react';
 import Styled from 'styled-components';
-import { NekoIcon, NekoButton, nekoFetch } from '@neko-ui';
+import { NekoIcon, nekoFetch } from '@neko-ui';
 import { restUrl, restNonce } from '@app/settings';
-import { readStatus } from './PluginStatus';
-import { freeUrl } from './plugins';
-import { StyledPanel, card, MUTED, GREY, ORANGE, RED, TONE_COLORS } from './ui';
+import { readStatus } from './Bento';
+import { MUTED, GREEN, GREY, ORANGE, RED, tileKit, tileColors } from './ui';
+import { freeUrl, icon } from './plugins';
 import { siteChecks, healthRatings, shortenPaths, buildReport, PROBLEM_WORDS } from './facts';
 import { PhpInfo } from './Raw';
 
@@ -33,62 +33,70 @@ const SPEED_TESTS = [
 const SAMPLES = 5;
 
 const StyledHealthTab = Styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
   width: 100%;
 
-  .ratings, .pair {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
+  ${tileKit}
 
-    @media (max-width: 900px) { grid-template-columns: 1fr; }
+  .span-2 { grid-column: span 2; }
+  .span-3 { grid-column: span 3; }
+  .span-6 { grid-column: span 6; }
+  @media (max-width: 1000px) {
+    grid-template-columns: 1fr;
+    .span-2, .span-3, .span-6 { grid-column: span 1; }
   }
-  .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 
-  .rating {
-    ${card}
-    position: relative;
-    overflow: hidden;
+  .rating { min-height: 132px; }
+  .dots { display: flex; gap: 5px; margin-top: 6px; }
+  .dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, 0.3); }
+  .dots i.on { background: #fff; }
+
+  /* The facts, two per line, each with its icon in its state colour. A problem gets tinted. */
+  .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+  .fact {
     display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 18px 18px 16px;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: #f6f7fb;
+    font-size: 13px;
 
-    &::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--tone, ${GREY}); }
-    .area { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: ${MUTED}; }
-    .area svg { color: var(--tone, ${GREY}); }
-    .dots { display: flex; gap: 4px; }
-    .dots i { width: 8px; height: 8px; border-radius: 50%; background: #e3e7ee; }
-    .dots i.on { background: var(--tone); }
-    .label { font-size: 16px; font-weight: 700; color: var(--neko-font-color); }
+    svg { flex: none; }
+    .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .value { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; max-width: 50%; overflow: hidden; text-overflow: ellipsis; }
+    &.warning { background: #fff3e2; .value, .problem { color: ${ORANGE}; } }
+    &.bad { background: #fdeaea; .value, .problem { color: ${RED}; } }
+    .problem { font-weight: 600; }
   }
+  .tone-good { color: ${GREEN}; } .tone-warning { color: ${ORANGE}; } .tone-bad { color: ${RED}; } .tone-neutral { color: ${GREY}; }
+  .facts-empty { margin-top: 12px; font-size: 13px; color: ${MUTED}; }
 
-  .row .row-value { max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
-  .row-problem { font-size: 13px; font-weight: 600; }
-  .row-problem.warning { color: ${ORANGE}; }
-  .row-problem.bad { color: ${RED}; }
-  .rating .label { font-size: 17px; }
+  /* Speed: three numbers side by side. */
+  .stats { display: flex; gap: 18px; margin-top: auto; padding-top: 14px; }
+  .stat b { display: block; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .stat b small { font-size: 12px; font-weight: 600; opacity: 0.8; margin-left: 2px; }
+  .stat span { font-size: 12px; opacity: 0.85; }
+  .stat.pending b { opacity: 0.45; }
+  .tile-actions { display: flex; align-items: center; gap: 14px; margin-top: auto; padding-top: 14px; flex-wrap: wrap; }
+  .tile-actions .go { margin-top: 0; }
+  .tile-actions a.plain { color: #fff; font-weight: 700; font-size: 12.5px; text-decoration: none; }
+  .tile-actions a.plain:hover { text-decoration: underline; }
+  .note { font-size: 12.5px; opacity: 0.9; }
 
-  .inline {
-    padding: 0 18px 10px;
-    font-size: 14px;
-    line-height: 1.5;
-    color: var(--neko-font-color);
-
-    p { margin: 0 0 12px; }
-    .muted { color: ${MUTED}; font-size: 13px; }
-    .actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-  }
-
+  .findings { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; max-width: 80%; }
   .finding {
     display: flex;
-    gap: 10px;
-    padding: 6px 0;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 11px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.16);
     font-size: 13px;
-    b { display: block; font-size: 14px; font-weight: 400; }
-    span { color: ${MUTED}; }
+    svg { flex: none; }
   }
 
   .fold {
@@ -96,59 +104,78 @@ const StyledHealthTab = Styled.div`
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    padding: 14px 18px;
+    padding: 0;
     border: 0;
     background: none;
     font: inherit;
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 700;
     color: var(--neko-font-color);
     cursor: pointer;
     &:hover { color: var(--neko-main-color); }
   }
-  .fold-body { padding: 0 18px 18px; }
+  .fold-body { margin-top: 14px; }
 `;
 
-const Ratings = ( { ratings } ) => (
-  <div className="ratings">
-    {ratings.map( r => {
-      const tone = ratingTone( r.rating );
-      return (
-        <div key={r.area} className="rating" title={r.summary} style={tone !== 'none' ? { '--tone': TONE_COLORS[tone] } : {}}>
-          <span className="area"><NekoIcon raw icon={AREA_ICONS[r.area]} width={13} height={13} />{r.area}</span>
-          <span className="dots">{[1, 2, 3, 4, 5].map( n => <i key={n} className={n <= r.rating ? 'on' : ''} /> )}</span>
-          <span className="label">{r.label}</span>
-        </div>
-      );
-    } )}
+const Ratings = ( { ratings } ) => ratings.map( r => {
+  const tone = ratingTone( r.rating );
+  return (
+    <div key={r.area} className="tile rating span-2" title={r.summary} style={tileColors( tone )}>
+      <div className="name">{r.area}</div>
+      <span className="dots">{[1, 2, 3, 4, 5].map( n => <i key={n} className={n <= r.rating ? 'on' : ''} /> )}</span>
+      <div className="word">{r.label}</div>
+      <span className="deco"><NekoIcon raw icon={AREA_ICONS[r.area]} width={120} height={120} /></span>
+    </div>
+  );
+} );
+
+const FactList = ( { title, checks } ) => (
+  <div className="tile white span-3">
+    <div className="name">{title}</div>
+    {checks.length === 0 && <div className="facts-empty">Update your Meow plugins to see this here.</div>}
+    <div className="facts">
+      {checks.map( check => {
+        const problem = check.tone === 'warning' || check.tone === 'bad';
+        const word = problem && ( check.word || PROBLEM_WORDS[check.key] );
+        return (
+          <div className={`fact ${problem ? check.tone : ''}`} key={check.key} title={check.note || undefined}>
+            <NekoIcon raw icon={FACT_ICONS[check.key] || 'info-outline'} width={17} height={17} className={`tone-${check.tone}`} />
+            <span className="label">{check.label}{word && <span className="problem"> {word}</span>}</span>
+            <span className="value">{check.value}</span>
+          </div>
+        );
+      } )}
+    </div>
   </div>
 );
 
-const FactList = ( { title, checks } ) => (
-  <StyledPanel className="calm">
-    <div className="panel-title">{title}</div>
-    {checks.length === 0 && (
-      <div className="row"><span className="row-note">Update your Meow plugins to see this here.</span></div>
-    )}
-    {checks.map( check => {
-      const problem = check.tone === 'warning' || check.tone === 'bad';
-      return (
-        <div className="row" key={check.key} title={check.note || undefined}>
-          <NekoIcon raw icon={FACT_ICONS[check.key] || 'info-outline'} width={18} height={18} className={`tone-icon ${check.tone}`} />
-          <span className="row-text">
-            <span className="row-label">{check.label}</span>
-            {problem && ( check.word || PROBLEM_WORDS[check.key] ) && <span className={`row-problem ${check.tone}`}> {check.word || PROBLEM_WORDS[check.key]}</span>}
-          </span>
-          <span className="row-value">{check.value}</span>
-        </div>
-      );
-    } )}
-  </StyledPanel>
-);
+// The saved runs (newest last), and how the latest compares with the one before: the three tests
+// added up, so one line says it all.
+const day = at => new Date( at * 1000 ).toLocaleDateString( undefined, { month: 'short', day: 'numeric' } );
+const total = run => SPEED_TESTS.reduce( ( n, t ) => n + ( Number( run?.results?.[t.request] ) || 0 ), 0 );
+
+const SpeedTrend = ( { history } ) => {
+  if ( !history?.length ) return null;
+  const last = history[history.length - 1];
+  const before = history.length > 1 ? history[history.length - 2] : null;
+  let trend = '';
+  if ( before && total( before ) ) {
+    const change = Math.round( ( total( last ) - total( before ) ) / total( before ) * 100 );
+    const when = day( before.at ) === day( last.at ) ? 'the previous run' : day( before.at );
+    trend = Math.abs( change ) < 5 ? ` · about the same as ${when}`
+      : ` · ${Math.abs( change )}% ${change < 0 ? 'faster' : 'slower'} than ${when}`;
+  }
+  return <div className="note" title={`${history.length} ${history.length === 1 ? 'run' : 'runs'} saved`}>Last run {day( last.at )}{trend}</div>;
+};
+
+const savedResults = ( history ) => {
+  const last = history?.[history.length - 1];
+  return last ? SPEED_TESTS.map( t => ( { ...t, ms: Number( last.results?.[t.request] ) } ) ).filter( t => t.ms >= 0 ) : [];
+};
 
 // A few quick samples per test, one test after the other: enough for a fair average without
 // putting load on a live site. The slowest test decides the Speed rating.
-const SpeedTest = ( { results, onResults } ) => {
+const SpeedTest = ( { results, onResults, onDone, history } ) => {
   const [running, setRunning] = useState( false );
   const [failed, setFailed] = useState( false );
 
@@ -168,6 +195,7 @@ const SpeedTest = ( { results, onResults } ) => {
         done.push( { ...test, ms: Math.round( times.reduce( ( a, b ) => a + b, 0 ) / times.length ) } );
         onResults( [...done] );
       }
+      onDone && onDone( Object.fromEntries( done.map( d => [d.request, d.ms] ) ) );
     }
     catch ( e ) {
       setFailed( true );
@@ -175,39 +203,34 @@ const SpeedTest = ( { results, onResults } ) => {
     finally {
       setRunning( false );
     }
-  }, [onResults] );
+  }, [onResults, onDone] );
 
-  // The three tests are always listed, greyed out until they have run, so the card shows what it
-  // will measure instead of a paragraph about it.
+  // The three tests are always shown, faded until they have run, so the tile shows what it will
+  // measure instead of a paragraph about it.
   const byRequest = Object.fromEntries( results.map( r => [r.request, r] ) );
   return (
-    <StyledPanel className="calm">
-      <div className="panel-title">
-        Speed test
-        <span className="panel-action">
-          <NekoButton className="primary" small onClick={run} isBusy={running} disabled={running}>
-            {running ? 'Testing' : ( results.length ? 'Run again' : 'Run' )}
-          </NekoButton>
-        </span>
+    <div className="tile span-2" style={tileColors( 'night' )}>
+      <div className="name">Speed test</div>
+      <div className="stats">
+        {SPEED_TESTS.map( test => {
+          const r = byRequest[test.request];
+          return (
+            <div className={`stat${r ? '' : ' pending'}`} key={test.request} title={test.note}>
+              <b>{r ? <>{r.ms}<small>ms</small></> : ( running ? '…' : '·' )}</b>
+              <span>{test.label}</span>
+            </div>
+          );
+        } )}
       </div>
-      {SPEED_TESTS.map( test => {
-        const r = byRequest[test.request];
-        const tone = !r ? 'neutral' : ( r.ms <= 300 ? 'good' : ( r.ms <= 2000 ? 'warning' : 'bad' ) );
-        return (
-          <div className={`row${r ? '' : ' is-pending'}`} key={test.request} title={test.note}>
-            <NekoIcon raw icon={test.icon} width={18} height={18} className={`tone-icon ${tone}`} />
-            <span className="row-text"><span className="row-label">{test.label}</span></span>
-            <span className="row-value">{r ? `${r.ms} ms` : ( running ? '…' : '·' )}</span>
-          </div>
-        );
-      } )}
-      {failed && (
-        <div className="row">
-          <NekoIcon raw icon="warning" width={18} height={18} className="tone-icon warning" />
-          <span className="row-text row-note" title="A security plugin blocking the REST API is the usual cause.">The test could not reach your site.</span>
-        </div>
-      )}
-    </StyledPanel>
+      {!running && <SpeedTrend history={history} />}
+      {failed && <div className="note" title="A security plugin blocking the REST API is the usual cause.">The test could not reach your site.</div>}
+      <div className="tile-actions">
+        <button type="button" className="go" onClick={run} disabled={running}>
+          {running ? 'Testing…' : ( results.length ? 'Run again' : 'Run the test' )}
+        </button>
+      </div>
+      <span className="deco"><NekoIcon raw icon="zap" width={120} height={120} /></span>
+    </div>
   );
 };
 
@@ -252,49 +275,49 @@ const AiReview = ( { status, facts, onDone } ) => {
 
   if ( !status ) return null;
   return (
-    <StyledPanel>
-      <div className="panel-title" title={shown?.conclusion || undefined}>
-        Ask AI Engine
-        {shown?.ranAt && <span className="panel-side">{shown.ranAt.slice( 0, 10 )}</span>}
+    <div className="tile span-2" style={tileColors( 'ai' )} title={shown?.conclusion || undefined}>
+      <div className="name">Ask AI Engine</div>
+      {!status.installed && <div className="sub">It reads this page and tells you, in plain words, what is worth fixing.</div>}
+      {status.installed && !status.ready && <div className="sub">AI Engine needs an API key first.</div>}
+      {status.ready && !shown && <div className="sub">It reads this page and says what is worth fixing.</div>}
+      {shown?.ranAt && <div className="sub">{shown.ranAt.slice( 0, 10 )}</div>}
+      {( shown?.findings || [] ).length > 0 && (
+        <div className="findings">
+          {shown.findings.slice( 0, 4 ).map( ( f, i ) => {
+            const tone = SEVERITY_TONE[f.severity] || 'neutral';
+            return (
+              <div className="finding" key={i} title={f.action || f.detail}>
+                <NekoIcon raw icon={TONE_ICONS[tone]} width={15} height={15} />
+                <span>{f.title}</span>
+              </div>
+            );
+          } )}
+        </div>
+      )}
+      {error && <div className="note">{error}</div>}
+      <div className="tile-actions">
+        {!status.installed && <a className="go" href={freeUrl( 'ai-engine' )} target="_blank" rel="noreferrer">Get AI Engine ↗</a>}
+        {status.installed && !status.ready && <a className="go" href="admin.php?page=mwai_settings">Open AI Engine</a>}
         {status.ready && (
-          <span className="panel-action">
-            <NekoButton className="primary" small onClick={run} isBusy={busy} disabled={busy}>
-              {shown ? 'Ask again' : 'Review my site'}
-            </NekoButton>
-          </span>
+          <button type="button" className="go" onClick={run} disabled={busy}>
+            {busy ? 'Reading…' : ( shown ? 'Ask again' : 'Review my site' )}
+          </button>
         )}
       </div>
-      <div className="inline">
-        {!status.installed && <>
-          <p className="muted">AI Engine can read this page and tell you, in plain words, what is worth fixing.</p>
-          <a className="action" href={freeUrl( 'ai-engine' )} target="_blank" rel="noreferrer">Get AI Engine ↗</a>
-        </>}
-        {status.installed && !status.ready && (
-          <p className="muted">AI Engine needs an API key first. <a className="action" href="admin.php?page=mwai_settings">Open AI Engine</a></p>
-        )}
-        {status.ready && !shown && <p className="muted">Reads this page and says what is worth fixing.</p>}
-        {( shown?.findings || [] ).map( ( f, i ) => {
-          const tone = SEVERITY_TONE[f.severity] || 'neutral';
-          return (
-            <div className="finding" key={i}>
-              <NekoIcon raw icon={TONE_ICONS[tone]} width={16} height={16} className={`tone-icon ${tone}`} />
-              <b title={f.action || f.detail}>{f.title}</b>
-            </div>
-          );
-        } )}
-        {error && <p className="muted">{error}</p>}
-      </div>
-    </StyledPanel>
+      <img className="mascot" src={icon( 'ai-engine' )} alt="" />
+    </div>
   );
 };
 
-const Health = ( { site, problems, phpInfo, analysisStatus, onAnalysisDone } ) => {
+const Health = ( { site, problems, phpInfo, analysisStatus, onAnalysisDone, speedHistory, onSpeedDone, logUnreadable } ) => {
   const rows = useMemo( readStatus, [] );
   const checks = useMemo( () => siteChecks( site ), [site] );
-  const [speed, setSpeed] = useState( [] );
+  // The last saved run shows (and rates) until a new one replaces it.
+  const [fresh, setFresh] = useState( null );
+  const speed = fresh || savedResults( speedHistory );
   const [copied, setCopied] = useState( false );
   const [phpOpen, setPhpOpen] = useState( false );
-  const ratings = useMemo( () => healthRatings( checks, problems, speed ), [checks, problems, speed] );
+  const ratings = useMemo( () => healthRatings( checks, problems, speed, logUnreadable ), [checks, problems, speed, logUnreadable] );
 
   const copyReport = async () => {
     const text = buildReport( site, rows, problems || [] );
@@ -318,40 +341,33 @@ const Health = ( { site, problems, phpInfo, analysisStatus, onAnalysisDone } ) =
     <StyledHealthTab>
       <Ratings ratings={ratings} />
 
-      <div className="pair">
-        <FactList title="Server" checks={checks.filter( c => c.group === 'server' )} />
-        <FactList title="WordPress" checks={checks.filter( c => c.group === 'wordpress' )} />
-      </div>
+      <FactList title="Server" checks={checks.filter( c => c.group === 'server' )} />
+      <FactList title="WordPress" checks={checks.filter( c => c.group === 'wordpress' )} />
 
-      <div className="pair">
-        <SpeedTest results={speed} onResults={setSpeed} />
-        <StyledPanel className="calm">
-          <div className="panel-title">
-            Need help?
-            <span className="panel-action">
-              <NekoButton className="primary" small icon={copied ? 'check' : 'copy'} onClick={copyReport}>
-                {copied ? 'Copied' : 'Copy site report'}
-              </NekoButton>
-            </span>
-          </div>
-          <div className="row" title="Versions, limits and recent errors: paste it into your message and we can help right away.">
-            <NekoIcon raw icon="mail" width={18} height={18} className="tone-icon neutral" />
-            <span className="row-text">Copy the report, then write to us.</span>
-            <a className="action" href="https://meowapps.com/contact/" target="_blank" rel="noreferrer">Contact us ↗</a>
-          </div>
-        </StyledPanel>
+      <SpeedTest results={speed} onResults={setFresh} onDone={onSpeedDone} history={speedHistory} />
+
+      <div className="tile span-2" style={tileColors( 'peach' )}>
+        <div className="name">Need help?</div>
+        <div className="sub" title="Versions, limits and recent errors: paste it into your message and we can help right away.">
+          Copy the report, then write to us.
+        </div>
+        <div className="tile-actions">
+          <button type="button" className="go" onClick={copyReport}>{copied ? 'Copied ✓' : 'Copy site report'}</button>
+          <a className="plain" href="https://meowapps.com/contact/" target="_blank" rel="noreferrer">Contact us ↗</a>
+        </div>
+        <span className="deco"><NekoIcon raw icon="mail" width={120} height={120} /></span>
       </div>
 
       <AiReview status={analysisStatus} onDone={onAnalysisDone}
         facts={() => analysisFacts( checks, problems || [], rows, speed )} />
 
-      <StyledPanel>
+      <div className="tile white span-6">
         <button type="button" className="fold" aria-expanded={phpOpen} onClick={() => setPhpOpen( o => !o )}>
           All PHP settings
           <NekoIcon raw icon={phpOpen ? 'chevron-up' : 'chevron-down'} width={16} height={16} />
         </button>
         {phpOpen && <div className="fold-body"><PhpInfo html={phpInfo} /></div>}
-      </StyledPanel>
+      </div>
     </StyledHealthTab>
   );
 };

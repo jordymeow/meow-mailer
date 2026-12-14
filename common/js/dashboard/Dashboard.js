@@ -1,17 +1,18 @@
-// The Meow Apps dashboard, shared by every Meow plugin. Five tabs, one look (white cards):
-// Meow Apps (verdict, to-dos, plugin cards), Health (the site in plain words), Errors (the PHP log),
-// Settings (shared preferences) and About. Loads its data once here and hands it to the tabs.
+// The Meow Apps dashboard, shared by every Meow plugin. Five sections, picked from buttons in the header,
+// one look (white cards): Meow Apps (verdict, to-dos, plugin cards), Health (the site in plain words),
+// Errors (the PHP log), Settings (shared preferences) and About. Loads its data once here and hands it down.
 
 const { useState, useEffect, useMemo, useCallback } = wp.element;
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { NekoPage, NekoHeader, NekoWrapper, NekoTab, NekoTabs, NekoBlock, NekoButton,
+import { NekoPage, NekoHeader, NekoWrapper, NekoBlock, NekoButton,
   NekoColumn, NekoSettings, NekoCheckboxGroup, NekoCheckbox, NekoMessage, nekoFetch } from '@neko-ui';
 
 import { apiUrl, restUrl, pluginUrl, restNonce } from '@app/settings';
-import { StyledSettingAction } from './Dashboard.styled';
+import { StyledSettingAction, StyledDashboardBody, StyledDashboardHeader } from './Dashboard.styled';
 import { readSite, recentProblems } from './facts';
 import { Home } from './Home';
+import { HeartIcon } from './icons';
 import { Health } from './Health';
 import { Errors } from './Errors';
 import { About } from './About';
@@ -21,6 +22,37 @@ if ( !apiUrl || !restUrl || !pluginUrl ) {
 }
 
 const CommonApiUrl = `${restUrl}/meow-common/v1`;
+
+// The sections are buttons in the header, not a tab bar under it (Jordy, 12-12). The keys stay the old
+// tab keys, so every link with &nekoTab=health (and the like) still opens the right one.
+// Settings and About are icon only (Jordy): they are rarely opened, and the name shows on hover.
+
+const SECTIONS = [
+  { key: 'meow-apps', label: 'Home', icon: 'home' },
+  { key: 'health', label: 'Health', icon: HeartIcon },
+  { key: 'errors', label: 'Errors', icon: 'debug' },
+  { key: 'settings', label: 'Settings', icon: 'cog', iconOnly: true },
+  { key: 'about', label: 'About', icon: 'info-outline', iconOnly: true },
+];
+
+const readSection = () => {
+  try {
+    const key = new URL( window.location.href ).searchParams.get( 'nekoTab' );
+    return SECTIONS.some( s => s.key === key ) ? key : 'meow-apps';
+  }
+  catch {
+    return 'meow-apps';
+  }
+};
+
+const keepSectionInUrl = ( key ) => {
+  try {
+    const url = new URL( window.location.href );
+    url.searchParams.set( 'nekoTab', key );
+    window.history.replaceState( null, '', url.toString() );
+  }
+  catch { /* the section still changes, only the URL doesn't */ }
+};
 const post = ( path, json ) => nekoFetch( `${CommonApiUrl}/${path}`, { method: 'POST', nonce: restNonce, ...( json && { json } ) } );
 
 const Dashboard = () => {
@@ -28,6 +60,11 @@ const Dashboard = () => {
   const [fatalError, setFatalError] = useState( false );
   const [phpInfo, setPhpInfo] = useState( '' );
   const site = useMemo( readSite, [] );
+  const [section, setSection] = useState( readSection );
+  const openSection = ( key ) => {
+    setSection( key );
+    keepSectionInUrl( key );
+  };
 
   const { data: settings, error: queryError } = useQuery( {
     queryKey: ['all_settings'],
@@ -40,13 +77,38 @@ const Dashboard = () => {
     staleTime: 60 * 1000,
   } );
 
+  // An older copy of the routes elsewhere answers 404 here: then no idea is hidden, which is harmless.
+  const { data: dismissedIdeas } = useQuery( {
+    queryKey: ['ideas_dismissed'],
+    queryFn: () => post( 'ideas_dismissed/' ).then( r => r.data || [] ).catch( () => [] ),
+    staleTime: 60 * 1000,
+  } );
+  const { data: speedHistory } = useQuery( {
+    queryKey: ['speed_history'],
+    queryFn: () => post( 'speed_history/' ).then( r => r.data || [] ).catch( () => [] ),
+    staleTime: 5 * 60 * 1000,
+  } );
+  const saveSpeed = useCallback( ( results ) => {
+    post( 'speed_save/', { results } )
+      .then( r => r?.success && queryClient.setQueryData( ['speed_history'], r.data ) )
+      .catch( () => { /* an older copy of the routes: the result just isn't kept */ } );
+  }, [queryClient] );
+  const dismissIdeaMutation = useMutation( {
+    mutationFn: ( key ) => post( 'ideas_dismiss/', { key } ),
+    onMutate: ( key ) => queryClient.setQueryData( ['ideas_dismissed'], ( old ) => [...( old || [] ), key] ),
+    onSettled: () => queryClient.invalidateQueries( ['ideas_dismissed'] ),
+  } );
+
   // Read once on arrival: the verdict on Home and the Errors rating both depend on it.
-  const { data: logEntries, isError: logFailed } = useQuery( {
+  const { data: logData, isError: logFailed } = useQuery( {
     queryKey: ['error_logs'],
-    queryFn: () => post( 'error_logs' ).then( r => ( r.data || [] ).reverse() ),
+    // An older copy of the route sends no "readable": treat it as readable, like before.
+    queryFn: () => post( 'error_logs' ).then( r => ( { entries: ( r.data || [] ).reverse(), readable: r.readable !== false } ) ),
     staleTime: 5 * 60 * 1000,
     retry: false,
   } );
+  const logEntries = logData?.entries;
+  const logUnreadable = logData ? !logData.readable : false;
   const problems = useMemo( () => ( logEntries ? recentProblems( logEntries ) : ( logFailed ? [] : undefined ) ),
     [logEntries, logFailed] );
 
@@ -88,27 +150,41 @@ const Dashboard = () => {
   }, [refetchAnalysis] );
 
   const handleUpdateOption = ( value, id ) => updateOptionMutation.mutate( { value, id } );
+  const dismissIdea = ( key ) => dismissIdeaMutation.mutate( key );
   const hideMeowApps = settings?.meowapps_hide_meowapps;
   const forceSslVerify = settings?.force_sslverify;
 
   return (
     <NekoPage showRestError={fatalError}>
-      <NekoHeader title="The Dashboard" />
+      <StyledDashboardHeader>
+        <NekoHeader title="The Dashboard">
+          {SECTIONS.map( ( { key, label, icon, iconOnly } ) => (
+            iconOnly
+              // No children at all, or NekoButton keeps an empty label area next to the icon.
+              ? <NekoButton key={key} className={section === key ? 'header active' : 'header'} icon={icon}
+                title={label} onClick={() => openSection( key )} />
+              : <NekoButton key={key} className={section === key ? 'header active' : 'header'} icon={icon}
+                onClick={() => openSection( key )}>{label}</NekoButton>
+          ) )}
+        </NekoHeader>
+      </StyledDashboardHeader>
       <NekoWrapper>
         <NekoColumn full>
-          <NekoTabs keepTabOnReload={true}>
-            <NekoTab title="Meow Apps">
-              <Home installedPlugins={installedPlugins} site={site} problems={problems} />
-            </NekoTab>
-            <NekoTab title="Health">
-              <Health site={site} problems={problems} phpInfo={phpInfo}
+          <StyledDashboardBody>
+            {section === 'meow-apps' && <>
+              <Home installedPlugins={installedPlugins} site={site} problems={problems}
+                dismissedIdeas={dismissedIdeas} onDismissIdea={dismissIdea} />
+            </>}
+            {section === 'health' && <>
+              <Health site={site} problems={problems} phpInfo={phpInfo} logUnreadable={logUnreadable}
+                speedHistory={speedHistory} onSpeedDone={saveSpeed}
                 analysisStatus={analysisStatus} onAnalysisDone={refetchAnalysis} />
-            </NekoTab>
-            <NekoTab title="Errors">
-              <Errors problems={problems} entries={logEntries} failed={logFailed} />
-            </NekoTab>
-            <NekoTab title="Settings">
-              <NekoBlock title="Shared Preferences" className="primary"
+            </>}
+            {section === 'errors' && <>
+              <Errors problems={problems} entries={logEntries} failed={logFailed} unreadable={logUnreadable} />
+            </>}
+            {section === 'settings' && <>
+              <NekoBlock title="Shared Preferences"
                 subtitle="Settings every Meow Apps plugin on this site shares, and the data the dashboard keeps about it.">
                 {hideMeowApps && (
                   <NekoMessage variant="warning">
@@ -150,11 +226,11 @@ const Dashboard = () => {
                   </NekoCheckboxGroup>
                 </NekoSettings>
               </NekoBlock>
-            </NekoTab>
-            <NekoTab title="About">
+            </>}
+            {section === 'about' && <>
               <About />
-            </NekoTab>
-          </NekoTabs>
+            </>}
+          </StyledDashboardBody>
         </NekoColumn>
       </NekoWrapper>
     </NekoPage>

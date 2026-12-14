@@ -3,6 +3,29 @@
 import Styled from 'styled-components';
 import { MUTED, LINE } from './ui';
 
+// The sections' content sits right on the page (the sections are buttons in the header), in one
+// column with the same breathing room the tab panel used to give.
+// The current section looks like the Pro headers' (Jordy, 12-12): the glass of the other buttons, a
+// little brighter, a gold edge and a gold icon, instead of NekoButton's silver fill.
+const StyledDashboardHeader = Styled.div`
+  .neko-button.header.active,
+  .neko-button.header.active:hover {
+    background: rgba(255, 255, 255, 0.22);
+    border-color: rgba(255, 222, 140, 0.95);
+    color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 0 0 1px rgba(255, 222, 140, 0.25);
+
+    svg { color: #ffd56b; }
+  }
+`;
+
+const StyledDashboardBody = Styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 8px 0 24px;
+`;
+
 const StyledSettingAction = Styled.div`
   display: flex;
   align-items: center;
@@ -39,38 +62,46 @@ const StyledErrorLogs = Styled.div`
   .logs-filters { display: flex; gap: 6px; flex-wrap: wrap; }
 
   .logs-filters button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     font: inherit;
-    font-size: 12px;
+    font-size: 12.5px;
     font-weight: 600;
     text-transform: capitalize;
-    padding: 4px 10px;
+    padding: 5px 12px;
     border-radius: 999px;
-    border: 1px solid ${LINE};
-    background: white;
+    border: 0;
+    background: #f1f3f8;
     color: var(--neko-font-color);
     cursor: pointer;
+    transition: background 0.15s;
 
-    b { margin-left: 4px; color: var(--tone, ${MUTED}); }
-    &.is-on { border-color: var(--neko-main-color); background: #eef3fd; }
+    &::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--tone, ${MUTED}); }
+    &:first-child::before { display: none; }
+    b { color: ${MUTED}; font-weight: 600; }
+    &:hover { background: #e7eaf2; }
+    &.is-on { background: var(--neko-main-color); color: #fff; b { color: rgba(255, 255, 255, 0.8); } }
   }
 
   .logs-meta { margin-left: auto; font-size: 12px; color: ${MUTED}; }
 
   .logs-console {
-    max-height: 520px;
+    max-height: 560px;
     overflow: auto;
-    border: 1px solid ${LINE};
-    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
 
   .log-row {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 10px 14px;
-    border-left: 3px solid var(--tone);
-
-    & + .log-row { border-top: 1px solid ${LINE}; }
+    gap: 6px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #f8f9fc;
+    box-shadow: inset 3px 0 0 var(--tone);
   }
 
   .log-head {
@@ -84,22 +115,23 @@ const StyledErrorLogs = Styled.div`
 
   .log-type {
     font-size: 10px;
-    font-weight: 700;
+    font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    padding: 1px 6px;
-    border-radius: 4px;
-    color: white;
-    background: var(--tone);
+    padding: 2px 8px;
+    border-radius: 999px;
+    color: var(--tone);
+    background: color-mix(in srgb, var(--tone) 14%, white);
   }
 
   .log-owner { font-weight: 600; color: var(--neko-font-color); }
-  .log-count { font-weight: 600; }
+  .log-count { padding: 1px 7px; border-radius: 999px; background: #e9ecf3; font-weight: 700; color: var(--neko-font-color); }
 
   .log-content {
-    font-size: 13px;
-    line-height: 1.5;
-    color: var(--neko-font-color);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    color: #39414f;
     overflow-wrap: anywhere;
   }
 
@@ -164,4 +196,4 @@ const StyledPhpInfo = Styled.div`
   }
 `;
 
-export { StyledSettingAction, StyledErrorLogs, StyledPhpInfo, logTone };
+export { StyledSettingAction, StyledErrorLogs, StyledPhpInfo, StyledDashboardBody, StyledDashboardHeader, logTone };

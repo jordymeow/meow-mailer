@@ -3,7 +3,7 @@
 // Plugins now call mountCommonDashboard(render): each one registers its version, and only the newest
 // copy renders, one task later, after every plugin's DOM-ready code has run. Older plugins that
 // still render directly are simply drawn over.
-const DASHBOARD_VERSION = 20261026;
+const DASHBOARD_VERSION = 20261213;
 
 const mountCommonDashboard = ( render ) => {
   if ( ( window.meowCommonDashboardVersion || 0 ) >= DASHBOARD_VERSION ) {
