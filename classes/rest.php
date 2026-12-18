@@ -208,9 +208,15 @@ class Meow_MWMAIL_Rest {
     // limit 0 = all matching rows; the list query already omits the heavy body column.
     $result  = $this->core->logs->select( 0, 0, $filters, $params['sort'] ?? null );
 
-    $lines = [ $this->csv_row( [ 'Date', 'To', 'Cc', 'Bcc', 'From', 'Subject', 'Provider', 'Status', 'Error' ] ) ];
+    // Addresses come apart into email, first and last name, so the file imports
+    // straight into a newsletter tool (lbdesign had to resend ~800 failures by hand).
+    $lines = [ $this->csv_row( [ 'Date', 'To Email', 'To First Name', 'To Last Name', 'Cc', 'Bcc', 'From Email', 'From Name',
+      'Subject', 'Provider', 'Status', 'Error' ] ) ];
     foreach ( $result['data'] as $r ) {
-      $lines[] = $this->csv_row( [ $r['created'], $r['email_to'], $r['cc'], $r['bcc'], $r['email_from'], $r['subject'], $r['provider'], $r['status'], $r['error'] ] );
+      $to   = self::csv_addresses( $r['email_to'] );
+      $from = Meow_MWMAIL_Address::parse( $r['email_from'] );
+      $lines[] = $this->csv_row( [ $r['created'], $to['emails'], $to['first'], $to['last'], $r['cc'], $r['bcc'], $from[0], $from[1],
+        $r['subject'], $r['provider'], $r['status'], $r['error'] ] );
     }
 
     return new WP_REST_Response( [ 'success' => true, 'csv' => implode( "\r\n", $lines ) ], 200 );
@@ -265,6 +271,27 @@ class Meow_MWMAIL_Rest {
       // a 365-bar chart (or a 365-day scan) from the browser.
       'days'     => in_array( $days, [ 7, 30, 90 ], true ) ? $days : 30,
     ];
+  }
+
+  /**
+   * A recipient list as three cells: the emails, then the first and last names.
+   * Several recipients stay in one row, comma separated.
+   */
+  private static function csv_addresses( $list ) {
+    $out = [ 'emails' => [], 'first' => [], 'last' => [] ];
+    foreach ( Meow_MWMAIL_Address::split( (string) $list ) as $address ) {
+      list( $email, $name ) = Meow_MWMAIL_Address::parse( $address );
+      // "Smith, John" is written last name first; anything else is "John Smith".
+      $parts = strpos( $name, ',' ) !== false
+        ? array_reverse( array_map( 'trim', explode( ',', $name, 2 ) ) )
+        : preg_split( '/\\s+/', trim( $name ), 2 );
+      $out['emails'][] = $email;
+      $out['first'][]  = $parts[0] ?? '';
+      $out['last'][]   = $parts[1] ?? '';
+    }
+    return array_map( function ( $cells ) {
+      return count( array_filter( $cells, 'strlen' ) ) ? implode( ', ', $cells ) : '';
+    }, $out );
   }
 
   private function csv_row( $fields ) {

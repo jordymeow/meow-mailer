@@ -12,9 +12,6 @@ class Meow_MWMAIL_Modules_Mailer {
   /** The provider's ID for the email the last successful send delivered. */
   private $last_message_id = '';
 
-  /** When this request last called a provider, for the Sending Speed setting. */
-  private $last_send_at = 0.0;
-
   private $core = null;
   private $queue = [];           // emails deferred for background sending
   private $shutdown_hooked = false;
@@ -442,19 +439,51 @@ class Meow_MWMAIL_Modules_Mailer {
   }
 
   /**
-   * Wait just long enough to stay under the Sending Speed setting. Counted within
-   * this request, which is where bulk sending happens (a newsletter batch runs in
-   * one long request); two requests sending at the same moment are not coordinated.
+   * Wait for this email's turn under the Sending Speed setting. Turns are handed out
+   * site-wide, in the database: newsletter plugins send from several requests at
+   * once, and pacing each request on its own let them add up past the limit
+   * (lbdesign, 2026-12: about 800 emails refused by Emailit at "2 per second").
+   *
+   * One atomic UPDATE moves the shared "next free slot" forward and hands its old
+   * value back through LAST_INSERT_ID(), which is per connection, so two requests
+   * can never get the same slot, and nothing needs a lock.
    */
   private function pace() {
     $rate = (int) $this->core->get_option( 'max_per_second', 0 );
-    if ( $rate > 0 && $this->last_send_at > 0 ) {
-      $wait = ( 1 / $rate ) - ( microtime( true ) - $this->last_send_at );
-      if ( $wait > 0 ) {
-        usleep( (int) ( $wait * 1000000 ) );
-      }
+    if ( $rate <= 0 ) {
+      return;
     }
-    $this->last_send_at = microtime( true );
+    global $wpdb;
+    $step = (int) round( 1000000 / $rate ); // microseconds between two emails
+    $now  = (int) round( microtime( true ) * 1000000 );
+    $reserve = function () use ( $wpdb, $now, $step ) {
+      // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+      return $wpdb->query( $wpdb->prepare(
+        "UPDATE {$wpdb->options} SET option_value = LAST_INSERT_ID( GREATEST( CAST( option_value AS UNSIGNED ), %d ) + %d ) WHERE option_name = 'mwmail_pace_slot'",
+        $now,
+        $step
+      ) );
+    };
+    $updated = $reserve();
+    if ( ! $updated ) {
+      // First use. INSERT IGNORE, never add_option(): its ON DUPLICATE KEY UPDATE
+      // resets the row when several requests create it at once, and slots already
+      // handed out are then handed out again.
+      // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+      $wpdb->query( "INSERT IGNORE INTO {$wpdb->options} ( option_name, option_value, autoload ) VALUES ( 'mwmail_pace_slot', '0', 'no' )" );
+      $updated = $reserve();
+    }
+    if ( ! $updated ) {
+      return;
+    }
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+    $slot = (int) $wpdb->get_var( 'SELECT LAST_INSERT_ID()' ) - $step;
+    $wait = $slot - (int) round( microtime( true ) * 1000000 );
+    if ( $wait > 0 ) {
+      // Capped so a long queue cannot outlast the request; past that, the 429 retry
+      // in attempt() is the safety net.
+      usleep( min( $wait, 20000000 ) );
+    }
   }
 
   private function send_with_provider( $provider_key, $email ) {
