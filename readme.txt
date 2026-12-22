@@ -5,7 +5,7 @@ Donate link: https://www.patreon.com/meowapps
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -141,6 +141,9 @@ If you would rather nobody signs in, for example when you build a site for a cli
 Meow Mailer is open source. The full source, including the React code used to build the admin interface, lives [on GitHub](https://github.com/jordymeow/meow-mailer).
 
 == Changelog ==
+
+= 1.0.2 (2026/12/22) =
+* Fix: Newsletters: Emails are no longer lost when Background Send is enabled (thanks to lbdesign).
 
 = 1.0.1 (2026/12/18) =
 * Update: Export: Names and emails are now split into separate columns in the CSV export (thanks to lbdesign).
