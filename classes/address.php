@@ -90,7 +90,8 @@ class Meow_MWMAIL_Address {
       $name    = trim( $m[1] );
       $address = trim( $m[2] );
       if ( strlen( $name ) >= 2 && $name[0] === '"' && substr( $name, -1 ) === '"' ) {
-        $name = str_replace( [ '\\"', '\\\\' ], [ '"', '\\' ], substr( $name, 1, -1 ) );
+        // RFC 5322 section 3.2.1: a quoted pair escapes any visible ASCII character, space or tab.
+        $name = preg_replace( '/\\\\([\x20-\x7e\t])/', '$1', substr( $name, 1, -1 ) );
       } else {
         $name = trim( $name, ' "' );
       }
