@@ -9,6 +9,9 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
  */
 class Meow_MWMAIL_Modules_Mailer {
 
+  /** The most emails Background Send holds back in one request; the rest leave directly. */
+  const MAX_DEFERRED = 10;
+
   /** The provider's ID for the email the last successful send delivered. */
   private $last_message_id = '';
 
@@ -123,12 +126,16 @@ class Meow_MWMAIL_Modules_Mailer {
     // just logs (no network), so there's nothing to defer. We never defer messages
     // with attachments: the caller may delete temp files once wp_mail() returns,
     // and they'd be gone by shutdown. Nor in WP-CLI or cron: no visitor is waiting
-    // there, and a long run could outlive the stale Pending sweep.
+    // there, and a long run could outlive the stale Pending sweep. Nor in bulk: the
+    // queue only lives in memory, so a server that stops the request early loses all of
+    // it, while the newsletter plugin counts every email as sent (lbdesign, 2026-12:
+    // half of a 2100-email FluentCRM campaign, sent through admin-ajax).
     if ( $this->core->get_option( 'send_in_background', false )
       && $active_provider !== 'offline'
       && ! wp_doing_cron() && ! ( defined( 'WP_CLI' ) && WP_CLI )
       && empty( $email['attachments'] ) && empty( $email['embeds'] )
-      && ! $this->has_extra_paths( $email ) ) {
+      && ! $this->has_extra_paths( $email )
+      && ! $this->is_newsletter( $email ) && count( $this->queue ) < self::MAX_DEFERRED ) {
       $this->enqueue( $email );
       return true;
     }
@@ -531,15 +538,16 @@ class Meow_MWMAIL_Modules_Mailer {
   }
 
   /**
-   * Whether this email stays out of the log because it is a newsletter, recognised by
-   * its List-Unsubscribe header, which every bulk sender sets. A campaign is thousands
-   * of near-identical rows that bury the emails worth looking at, so with Log
-   * Newsletters off, only the ones that fail are kept.
+   * Whether this email stays out of the log because it is a newsletter. A campaign is
+   * thousands of near-identical rows that bury the emails worth looking at, so with
+   * Log Newsletters off, only the ones that fail are kept.
    */
   private function skips_logging( $email ) {
-    if ( $this->core->get_option( 'log_newsletters', true ) ) {
-      return false;
-    }
+    return ! $this->core->get_option( 'log_newsletters', true ) && $this->is_newsletter( $email );
+  }
+
+  /** Recognised by the List-Unsubscribe header, which every bulk sender sets. */
+  private function is_newsletter( $email ) {
     foreach ( array_keys( (array) ( $email['custom_headers'] ?? [] ) ) as $name ) {
       if ( strcasecmp( (string) $name, 'List-Unsubscribe' ) === 0 ) {
         return true;
