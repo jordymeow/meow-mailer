@@ -5,7 +5,7 @@ Donate link: https://www.patreon.com/meowapps
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -141,6 +141,12 @@ If you would rather nobody signs in, for example when you build a site for a cli
 Meow Mailer is open source. The full source, including the React code used to build the admin interface, lives [on GitHub](https://github.com/jordymeow/meow-mailer).
 
 == Changelog ==
+
+= 1.0.3 (2026/12/23) =
+* Add: Logs: emails sent without their custom headers, and newsletters rescued by the fallback, are now logged (thanks to Brandon).
+* Update: Settings: clearer explanation of when Background Send applies, and that newsletters skip it (thanks to lbdesign).
+* Update: Events: better handling of delivery events from Mailgun and Emailit (thanks to Brandon).
+* Fix: Addresses: recipients mixed up by stray quotes in names, and From addresses followed by extra characters (thanks to Brandon).
 
 = 1.0.2 (2026/12/22) =
 * Fix: Newsletters: Emails are no longer lost when Background Send is enabled (thanks to lbdesign).
