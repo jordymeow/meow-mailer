@@ -35,7 +35,9 @@ class Meow_MWMAIL_Address {
         $buffer .= $char . $list[ ++$i ];
         continue;
       }
-      if ( $char === '"' && $quotes ) {
+      // A quoted name starts a word. One in the middle of it is an inch or a typo, and
+      // two of those on a line (Pat 5" <…>, Sam 6" <…>) would quote what is between them.
+      if ( $char === '"' && $quotes && ( $quoted || $angle || preg_match( '/(^|\s)$/D', $buffer ) ) ) {
         $quoted = ! $quoted;
       } elseif ( ! $quoted && $char === '<' ) {
         $angle = true;
@@ -80,13 +82,14 @@ class Meow_MWMAIL_Address {
 
   /**
    * An address and its display name, from "Name <email>", "\"Name\" <email>" or a bare email.
+   * Anything left after the > (often a semicolon) is dropped, unless it holds another address.
    *
    * @return array  [ email, name ]
    */
   public static function parse( $address ) {
     $address = trim( (string) $address );
     $name    = '';
-    if ( preg_match( '/^(.*)<([^<>]+)>$/s', $address, $m ) ) {
+    if ( preg_match( '/^(.*)<([^<>]+)>[^<>@]*$/s', $address, $m ) ) {
       $name    = trim( $m[1] );
       $address = trim( $m[2] );
       if ( strlen( $name ) >= 2 && $name[0] === '"' && substr( $name, -1 ) === '"' ) {
