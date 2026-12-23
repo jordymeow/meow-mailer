@@ -9,9 +9,10 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
  *
  * The route is public, since providers call it, so nothing reaches the log without
  * the site's secret token in the URL, and Mailgun and Emailit events must also carry a
- * valid signature once their signing key is set. Events only ever find a row by the
- * ID the provider itself returned when it accepted the email, so the worst a forged
- * event could do is mislabel one of our own emails, and only with the token.
+ * valid signature once their signing key is set. In the log, events only ever find a
+ * row by the ID the provider itself returned when it accepted the email. The FluentCRM
+ * option goes further: it marks the contact whether or not the email is in the log, so
+ * there the token, and the signature when there is one, are all the protection.
  */
 class Meow_MWMAIL_Modules_Events {
 
@@ -72,7 +73,9 @@ class Meow_MWMAIL_Modules_Events {
   }
 
   public function receive( $request ) {
-    $provider = $request['provider'];
+    // From the URL only: $request['provider'] reads the body and the query string first,
+    // and the provider decides which signature is checked.
+    $provider = $request->get_url_params()['provider'];
     $expected = (string) $this->core->get_option( 'events_token', '' );
     if ( $expected === '' || ! hash_equals( $expected, (string) $request->get_param( 'token' ) ) ) {
       return new WP_REST_Response( [ 'success' => false ], 403 );
