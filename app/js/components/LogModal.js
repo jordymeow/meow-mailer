@@ -44,8 +44,9 @@ const LogModal = ({ id, onClose, onResent }) => {
 
   const st = log ? statusOf(log.status) : null;
   const delivery = log && log.status === 'sent' ? deliveryOf(log.delivery) : null;
-  // Delivered, but with an error recorded: only the fallback path writes that pair.
-  const rescued = !!(log && log.status === 'sent' && log.error);
+  // Delivered, but with an error recorded: the fallback stepped in, or the provider
+  // only took the email without its custom headers.
+  const secondTry = !!(log && log.status === 'sent' && log.error);
   const isHtml = log && /<[a-z][\s\S]*>/i.test(log.body || '');
   // A resend needs the body; the files come along only when they were kept.
   const canResend = !!(log && log.body);
@@ -69,11 +70,11 @@ const LogModal = ({ id, onClose, onResent }) => {
         <em style={{ color: 'var(--neko-gray-50)' }}> ({log.has_files
           ? __('kept, so a resend includes them', 'meow-mailer')
           : __('not included in a resend', 'meow-mailer')})</em></>} /> : null}
-      {/* An error on a delivered email is not a failure: it is what the main provider
-          said before the fallback stepped in. Shown as such, or it reads as a bug. */}
-      {log.error ? (rescued
-        ? <Row label={__('Fallback', 'meow-mailer')} value={<span style={{ color: 'var(--neko-orange)' }}>
-            {__('Sent by the fallback because the main provider failed:', 'meow-mailer')} {log.error}
+      {/* An error on a delivered email is not a failure: it is what the provider said to
+          the first try. Shown as such, or it reads as a bug. */}
+      {log.error ? (secondTry
+        ? <Row label={__('First Try', 'meow-mailer')} value={<span style={{ color: 'var(--neko-orange)' }}>
+            {__('Sent on the second try. The first one failed:', 'meow-mailer')} {log.error}
           </span>} />
         : <Row label={__('Error', 'meow-mailer')} value={<span style={{ color: 'var(--neko-red)' }}>{log.error}</span>} />) : null}
 

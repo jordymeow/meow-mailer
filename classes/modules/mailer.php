@@ -12,6 +12,9 @@ class Meow_MWMAIL_Modules_Mailer {
   /** The most emails Background Send holds back in one request; the rest leave directly. */
   const MAX_DEFERRED = 10;
 
+  /** Set when the last send only went through without the email's custom headers. */
+  private $headers_note = '';
+
   /** The provider's ID for the email the last successful send delivered. */
   private $last_message_id = '';
 
@@ -192,7 +195,7 @@ class Meow_MWMAIL_Modules_Mailer {
       $attempt = $this->send_with_fallback( $item['provider'], $item['email'] );
       $result  = $attempt['result'];
       $status  = is_wp_error( $result ) ? 'failed' : 'sent';
-      $error   = is_wp_error( $result ) ? $result->get_error_message() : $attempt['primary_error'];
+      $error   = $this->log_error( $attempt );
       if ( $item['log_id'] ) {
         // The row was written as Pending against the primary; if the fallback is the
         // one that got it out, the log has to say so or it names the wrong sender.
@@ -203,9 +206,6 @@ class Meow_MWMAIL_Modules_Mailer {
           'email_from' => $this->format_from( $attempt['email'] ?? $item['email'] ),
           'message_id' => $attempt['message_id'] ?? '',
         ] );
-      } elseif ( $status === 'failed' && $this->core->get_option( 'logs_enabled', true ) && $this->skips_logging( $item['email'] ) ) {
-        // A newsletter was not logged as Pending, but its failure still belongs there.
-        $this->log_email( $attempt['email'] ?? $item['email'], 'failed', $error, $attempt['provider'], (bool) $this->core->get_option( 'log_body', true ) );
       }
       // A listener that throws must not cost the emails still waiting behind this one.
       try {
@@ -261,15 +261,23 @@ class Meow_MWMAIL_Modules_Mailer {
 
     if ( $logs_enabled ) {
       $status = is_wp_error( $result ) ? 'failed' : 'sent';
-      // On a rescue the row reads Sent, but it keeps the primary's error so the log
-      // still shows which provider let you down and why.
-      $error  = is_wp_error( $result ) ? $result->get_error_message() : $attempt['primary_error'];
-      $this->log_email( $email, $status, $error, $attempt['provider'], $store_body, $attempt['message_id'] ?? '' );
+      $this->log_email( $email, $status, $this->log_error( $attempt ), $attempt['provider'], $store_body, $attempt['message_id'] ?? '' );
     }
 
     $this->fire_mail_action( $result, $email );
 
     return $result;
+  }
+
+  /**
+   * What the log keeps as the error. A Sent row can have one too: which provider let
+   * you down before the fallback, or that the email left without its custom headers.
+   */
+  private function log_error( $attempt ) {
+    if ( is_wp_error( $attempt['result'] ) ) {
+      return $attempt['result']->get_error_message();
+    }
+    return trim( $attempt['primary_error'] . ' ' . $this->headers_note );
   }
 
   /** Keep WordPress's wp_mail_succeeded / wp_mail_failed contract intact for listeners. */
@@ -494,6 +502,7 @@ class Meow_MWMAIL_Modules_Mailer {
   }
 
   private function send_with_provider( $provider_key, $email ) {
+    $this->headers_note = '';
     $class = 'Meow_MWMAIL_Mailers_' . ucfirst( $provider_key );
     if ( ! class_exists( $class ) ) {
       /* translators: %s: the provider key/slug that was not recognised. */
@@ -526,7 +535,12 @@ class Meow_MWMAIL_Modules_Mailer {
         if ( is_wp_error( $retry ) ) {
           return $result;
         }
-        $this->core->log( sprintf( '%s refused the custom headers, sent without them: %s', $provider_key, $result->get_error_message() ) );
+        $this->headers_note = sprintf(
+          /* translators: 1: the header names, 2: the error the provider returned. */
+          __( 'The provider refused the custom headers, so the email was sent without them (%1$s): %2$s', 'meow-mailer' ),
+          implode( ', ', array_keys( $email['custom_headers'] ) ),
+          $result->get_error_message()
+        );
         $this->last_message_id = (string) $mailer->message_id;
         return $retry;
       }
@@ -540,7 +554,8 @@ class Meow_MWMAIL_Modules_Mailer {
   /**
    * Whether this email stays out of the log because it is a newsletter. A campaign is
    * thousands of near-identical rows that bury the emails worth looking at, so with
-   * Log Newsletters off, only the ones that fail are kept.
+   * Log Newsletters off, only the ones that had a problem are kept: the ones that
+   * fail, and the ones that only left through the fallback or without their headers.
    */
   private function skips_logging( $email ) {
     return ! $this->core->get_option( 'log_newsletters', true ) && $this->is_newsletter( $email );
@@ -557,7 +572,7 @@ class Meow_MWMAIL_Modules_Mailer {
   }
 
   private function log_email( $email, $status, $error, $provider, $store_body, $message_id = '' ) {
-    if ( in_array( $status, [ 'sent', 'pending' ], true ) && $this->skips_logging( $email ) ) {
+    if ( $status === 'sent' && (string) $error === '' && $this->skips_logging( $email ) ) {
       return null;
     }
     try {

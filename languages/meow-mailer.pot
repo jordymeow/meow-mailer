@@ -1774,7 +1774,7 @@ msgid "not included in a resend"
 msgstr ""
 
 #: app/index.js:2
-msgid "Sent by the fallback because the main provider failed:"
+msgid "Sent on the second try. The first one failed:"
 msgstr ""
 
 #: app/index.js:2
@@ -2050,4 +2050,13 @@ msgstr ""
 
 #: app/index.js:2
 msgid ". We will make it perfect for you. 💕"
+msgstr ""
+
+#: app/index.js:2
+msgid "First Try"
+msgstr ""
+
+#. translators: 1: the header names, 2: the error the provider returned.
+#: classes/modules/mailer.php
+msgid "The provider refused the custom headers, so the email was sent without them (%1$s): %2$s"
 msgstr ""
