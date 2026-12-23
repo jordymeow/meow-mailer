@@ -420,7 +420,7 @@ const SettingsScreen = ({ onChanged = () => {} }) => {
             subtitle={__('What happens once WordPress hands an email over to Meow Mailer.', 'meow-mailer')}>
             <SwitchSetting title={__('Background Send', 'meow-mailer')} name="send_in_background" checked={options.send_in_background}
               onChange={(v) => updateOption(v, 'send_in_background')}
-              description={__('Deliver the email after the page has finished loading instead of during it. Whoever triggered it, such as a customer checking out or a user resetting a password, no longer waits for the mail server to answer. Recommended.', 'meow-mailer')} />
+              description={__('Deliver the email after the page has finished loading instead of during it. Whoever triggered it, such as a customer checking out or a user resetting a password, no longer waits for the mail server to answer. Useful when your mail server is slow. Newsletters skip it and are always sent directly.', 'meow-mailer')} />
             <NekoSettings title={__('Sending Speed', 'meow-mailer')}>
               <NekoSelect scrolldown name="max_per_second" value={String(options.max_per_second || 0)} onChange={(v) => updateOption(parseInt(v, 10), 'max_per_second')}
                 description={__('The most emails sent per second. Only useful when a newsletter plugin sends in bulk faster than your provider allows: Meow Mailer then waits a little between two emails. When the provider still says it is too busy, the email is tried once more a second later.', 'meow-mailer')}>

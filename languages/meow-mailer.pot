@@ -1589,7 +1589,7 @@ msgid "Background Send"
 msgstr ""
 
 #: app/index.js:2
-msgid "Deliver the email after the page has finished loading instead of during it. Whoever triggered it, such as a customer checking out or a user resetting a password, no longer waits for the mail server to answer. Recommended."
+msgid "Deliver the email after the page has finished loading instead of during it. Whoever triggered it, such as a customer checking out or a user resetting a password, no longer waits for the mail server to answer. Useful when your mail server is slow. Newsletters skip it and are always sent directly."
 msgstr ""
 
 #: app/index.js:2
